@@ -418,7 +418,7 @@
         <button onclick="closeQrModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="flex gap-2 mb-4">
-        <input id="custom-public-url" type="url" placeholder="https://sites.google.com/view/..." class="flex-1 text-xs sm:text-sm rounded-xl border border-slate-300 px-3 py-2 outline-none" oninput="onCustomUrlChange()" />
+        <input id="custom-public-url" type="url" placeholder="https://nguyenquocbao1759-cpu.github.io/bieu-quyet-L12t1/" class="flex-1 text-xs sm:text-sm rounded-xl border border-slate-300 px-3 py-2 outline-none" oninput="onCustomUrlChange()" />
         <button onclick="clearCustomPublicUrl()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 shrink-0">Mặc định</button>
       </div>
       <div class="flex justify-center p-4 bg-white rounded-2xl border border-slate-200 mb-4"><img id="modal-qr-img" src="" alt="Mã QR lớn" class="w-60 h-60 rounded-lg" /></div>
@@ -643,6 +643,7 @@
     let polls = getDefaultPolls();
     let allVotes = [];
     let isCloudConnected = false, fbApp = null, db = null, unsubs = [];
+    let pollTimerId = null;
 
     const countWords = (t) => (!t ? 0 : t.trim().split(/\s+/).filter(Boolean).length);
     const escapeHtml = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -754,7 +755,7 @@
     };
 
     function getVoterUrl() {
-      const base = (safeGet(STORAGE_KEY_PUBLIC_URL) || '').trim() || 'https://sites.google.com/view/bieu-quyet-12t1/full-page-embed';
+      const base = (safeGet(STORAGE_KEY_PUBLIC_URL) || '').trim() || 'https://nguyenquocbao1759-cpu.github.io/bieu-quyet-L12t1/';
       try { const u = new URL(base); u.searchParams.set('mode', 'vote'); u.hash = ''; return u.toString(); }
       catch (e) { return base.split('?')[0].split('#')[0] + '?mode=vote'; }
     }
@@ -1328,7 +1329,38 @@
       if (isCloudConnected && db) getVotesCol().doc(rec.id).set(rec).catch(() => {});
     }
 
-    function disconnectCloud() { unsubs.forEach(fn => { try { fn(); } catch (e) {} }); unsubs = []; isCloudConnected = false; setConnectionBadge(false); }
+    function applyIncomingSession(incoming) {
+      if (!incoming) return;
+      const curSeq = Number(sessionState.seq) || 0;
+      const incSeq = Number(incoming.seq) || 0;
+      if (incSeq && curSeq && incSeq < curSeq) return;
+
+      const mergedVersions = Object.assign(
+        {},
+        (sessionState && sessionState.pollVersions) || {},
+        (incoming && incoming.pollVersions) || {}
+      );
+      const changed =
+        sessionState.activePollId !== incoming.activePollId ||
+        sessionState.status !== incoming.status ||
+        incSeq > curSeq;
+
+      sessionState = Object.assign({}, sessionState, incoming, {
+        seq: Math.max(curSeq, incSeq),
+        pollVersions: mergedVersions
+      });
+      saveLocalState(false);
+      if (changed) scheduleRenderUI();
+    }
+
+    function disconnectCloud() {
+      unsubs.forEach(fn => { try { fn(); } catch (e) {} });
+      unsubs = [];
+      if (pollTimerId) { clearInterval(pollTimerId); pollTimerId = null; }
+      isCloudConnected = false;
+      setConnectionBadge(false);
+    }
+
     function connectFirebase(cfg) {
       disconnectCloud();
       if (typeof firebase === 'undefined' || !firebase.initializeApp) return;
@@ -1343,22 +1375,7 @@
         getPollsCol().get().then(s => { if (s.empty && polls.length) { polls.forEach(p => getPollsCol().doc(p.id).set(p).catch(() => {})); getSessionDoc().set(sessionState, { merge: true }).catch(() => {}); } }).catch(() => {});
         unsubs.push(getSessionDoc().onSnapshot({ includeMetadataChanges: false }, d => {
           if (!d.exists) return;
-          const incoming = d.data() || {};
-          const curSeq = Number(sessionState.seq) || 0;
-          const incSeq = Number(incoming.seq) || 0;
-          if (incSeq && curSeq && incSeq < curSeq) return;
-
-          const mergedVersions = Object.assign(
-            {},
-            (sessionState && sessionState.pollVersions) || {},
-            (incoming && incoming.pollVersions) || {}
-          );
-          sessionState = Object.assign({}, sessionState, incoming, {
-            seq: Math.max(curSeq, incSeq),
-            pollVersions: mergedVersions
-          });
-          saveLocalState(false);
-          scheduleRenderUI();
+          applyIncomingSession(d.data() || {});
         }, () => setConnectionBadge(false)));
         unsubs.push(getConfigDoc().onSnapshot(d => {
           if (d.exists && d.data() && typeof d.data().adminPin === 'string' && d.data().adminPin.trim().length >= 4) {
@@ -1385,31 +1402,25 @@
             scheduleRenderUI();
           }
         }));
+        startSessionPolling();
       } catch (e) { isCloudConnected = false; setConnectionBadge(false); }
     }
 
-    // Đánh thức đồng bộ ngay khi iPhone mở khóa hoặc quay lại tab Safari
+    // Đánh thức đồng bộ ngay khi iPhone mở khóa hoặc quay lại tab Safari + polling dự phòng mỗi 1.5s
     function forceSyncNow() {
       if (!isCloudConnected || !db) return;
       getSessionDoc().get({ source: 'server' }).then(d => {
-        if (!d.exists) return;
-        const incoming = d.data() || {};
-        const curSeq = Number(sessionState.seq) || 0;
-        const incSeq = Number(incoming.seq) || 0;
-        if (incSeq && curSeq && incSeq < curSeq) return;
-        const mergedVersions = Object.assign(
-          {},
-          (sessionState && sessionState.pollVersions) || {},
-          (incoming && incoming.pollVersions) || {}
-        );
-        sessionState = Object.assign({}, sessionState, incoming, {
-          seq: Math.max(curSeq, incSeq),
-          pollVersions: mergedVersions
-        });
-        saveLocalState(false);
-        scheduleRenderUI();
+        if (d.exists) applyIncomingSession(d.data() || {});
       }).catch(() => {});
     }
+
+    function startSessionPolling() {
+      if (pollTimerId) clearInterval(pollTimerId);
+      pollTimerId = setInterval(() => {
+        if (document.visibilityState === 'visible') forceSyncNow();
+      }, 1500);
+    }
+
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') forceSyncNow();
     });
