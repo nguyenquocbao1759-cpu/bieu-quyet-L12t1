@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biểu quyết ý kiến - 12T1 </title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    body { font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif; }
+    @keyframes pulse-soft { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.015); opacity: 0.96; } }
+    .animate-pulse-soft { animation: pulse-soft 2.4s ease-in-out infinite; }
+    @keyframes pop-in { 0% { transform: scale(0.94); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .animate-pop-in { animation: pop-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .pseudo-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 45 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      border-radius: 0 !important;
+      overflow-y: auto !important;
+      background: #0f172a !important;
+    }
+    .pseudo-fullscreen .stage-body {
+      background: #ffffff !important;
+      min-height: calc(100vh - 148px) !important;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Header (chỉ hiện đầy đủ nút Quản lý khi đã mở khóa PIN) -->
+  <header id="app-header" class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="presentation" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-slate-900 text-base sm:text-lg leading-tight truncate">Biểu Quyết Trực Tiếp</h1>
+          <div class="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold">
+            <span id="conn-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+              <span id="conn-dot" class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
+              <span id="conn-text">Local</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chỉ hiện khi đã mở khóa Quản lý -->
+      <div id="host-header-controls" class="hidden flex items-center gap-2 shrink-0">
+        <button onclick="openVoteLogModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-800 transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Ai đã bầu (Riêng tư)</span>
+        </button>
+        <button onclick="openSyncModal()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+          <i data-lucide="cloud" class="w-4 h-4 text-indigo-600"></i>
+          Cài đặt Cloud
+        </button>
+        <button onclick="lockHostMode()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Khóa / Về bỏ phiếu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8">
+
+    <!-- ==================== CHẾ ĐỘ QUẢN LÝ / CHIẾU (ĐÃ KHÓA PIN) ==================== -->
+    <section id="view-host" class="hidden space-y-6">
+      <div id="host-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div id="host-stage-col" class="lg:col-span-7 xl:col-span-8 space-y-5">
+          <div id="host-stage-card" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 sm:px-6 py-4 bg-[#0f172a] text-white flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span id="host-status-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-500 text-white">
+                  <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+                  Đang mở biểu quyết
+                </span>
+                <span id="host-poll-index" class="text-xs sm:text-sm font-medium text-slate-300">Ý kiến 1 / 4</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="prevPoll()" id="btn-prev-poll" title="Ý kiến trước" class="p-2 rounded-lg bg-[#1e293b] hover:bg-slate-700 text-slate-200 disabled:opacity-40 transition">
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+                <button onclick="nextPoll()" id="btn-next-poll" title="Ý kiến tiếp theo" class="p-2 rounded-lg bg-[#1e293b] hover:bg-slate-700 text-slate-200 disabled:opacity-40 transition">
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+                <button onclick="toggleFullscreen()" id="btn-fullscreen" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1e293b] hover:bg-slate-700 text-xs font-semibold text-white transition">
+                  <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                  <span id="fullscreen-label" class="hidden sm:inline">Toàn màn hình</span>
+                </button>
+                <button onclick="openQrModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1e293b] hover:bg-slate-700 text-xs font-semibold text-white transition">
+                  <i data-lucide="qr-code" class="w-4 h-4"></i>
+                  <span class="hidden sm:inline">Mã QR tham gia</span>
+                  <span class="sm:hidden">QR</span>
+                </button>
+                <button onclick="copyVoterLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                  <span class="hidden sm:inline">Sao chép link</span>
+                  <span class="sm:hidden">Copy</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="stage-body p-6 sm:p-10 min-h-[380px] flex flex-col items-center justify-center text-center">
+              <p id="host-eyebrow" class="text-xs sm:text-sm font-bold uppercase tracking-widest text-indigo-600 mb-3">NỘI DUNG BIỂU QUYẾT</p>
+              <h2 id="host-display-question" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 leading-snug max-w-3xl mb-8">Đang tải ý kiến...</h2>
+
+              <div id="host-state-idle" class="hidden w-full max-w-lg bg-slate-50 border border-slate-200 rounded-2xl p-7">
+                <div class="w-14 h-14 rounded-2xl bg-slate-200 text-slate-600 flex items-center justify-center mx-auto mb-3">
+                  <i data-lucide="clock" class="w-7 h-7"></i>
+                </div>
+                <p class="text-slate-800 font-bold text-lg">Sẵn sàng mở biểu quyết</p>
+                <p class="text-slate-500 text-sm mt-1">Bấm <strong>"Mở biểu quyết"</strong> để người tham gia bỏ phiếu trên điện thoại.</p>
+              </div>
+
+              <div id="host-state-voting" class="w-full max-w-lg bg-indigo-50/90 border border-indigo-200 rounded-2xl p-8 animate-pulse-soft">
+                <div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center mx-auto mb-4 shadow-md">
+                  <i data-lucide="radio" class="w-7 h-7"></i>
+                </div>
+                <p class="text-indigo-950 font-bold text-xl">Đang mở biểu quyết...</p>
+                <p class="text-indigo-700 text-sm mt-2">Kết quả đang được ẩn hoàn toàn để đảm bảo khách quan.</p>
+              </div>
+
+              <div id="host-state-ended" class="hidden w-full max-w-2xl animate-pop-in">
+                <div class="bg-white border-2 border-emerald-200 rounded-3xl p-6 sm:p-8 shadow-sm text-left">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold uppercase tracking-wider">
+                      <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                      Kết quả vòng biểu quyết
+                    </div>
+                    <span class="text-xs sm:text-sm font-bold text-slate-600">Tổng cộng: <span id="host-total-votes" class="text-slate-900">0</span> phiếu</span>
+                  </div>
+                  <div id="host-options-results" class="space-y-4"></div>
+                </div>
+              </div>
+
+              <div id="host-state-summary" class="hidden w-full text-left animate-pop-in">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-wider mb-1">
+                      <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+                      Bảng xếp hạng tổng kết
+                    </span>
+                    <p class="text-xs text-slate-500 mt-1">Tán thành giảm dần • Bằng nhau ưu tiên ít từ hơn đứng trước</p>
+                  </div>
+                  <button onclick="exitSummaryView()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    Quay lại màn hình chiếu
+                  </button>
+                </div>
+                <div id="summary-leaderboard" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+            <div class="px-4 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-center gap-3">
+              <button id="btn-start-vote" onclick="setSessionStatus('voting')" class="flex-1 sm:flex-none min-w-[155px] px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                Mở biểu quyết
+              </button>
+              <button id="btn-end-vote" onclick="setSessionStatus('ended')" class="flex-1 sm:flex-none min-w-[185px] px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="square" class="w-4 h-4"></i>
+                Kết thúc &amp; Hiện kết quả
+              </button>
+              <button id="btn-reset-vote" onclick="openResetModal()" class="flex-1 sm:flex-none min-w-[140px] px-5 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                Đặt lại (Reset)
+              </button>
+              <button id="btn-show-summary" onclick="setSessionStatus('summary')" class="flex-1 sm:flex-none min-w-[215px] px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="trophy" class="w-4 h-4"></i>
+                Kết thúc toàn bộ &amp; Bảng tổng kết
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
+            <img id="inline-qr-img" src="" alt="Mã QR tham gia" class="w-24 h-24 rounded-xl border border-slate-200 bg-white p-1 shrink-0 cursor-pointer hover:border-indigo-400 transition" onclick="openQrModal()" />
+            <div class="min-w-0 flex-1 w-full">
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base">Quét 1 mã QR duy nhất từ đầu đến cuối</h3>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Khi chuyển câu hỏi, điện thoại người tham gia tự động nhảy theo.</p>
+              <div class="mt-2 flex items-center gap-2">
+                <input id="voter-link-preview" type="text" readonly class="text-xs bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-600 w-full focus:outline-none" />
+                <button onclick="openQrModal()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">Chỉnh link QR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="host-editor-col" class="lg:col-span-5 xl:col-span-4 space-y-5">
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <h3 class="font-bold text-slate-900 flex items-center gap-2 mb-3">
+              <i data-lucide="edit-3" class="w-4 h-4 text-indigo-600"></i>
+              Chỉnh sửa ý kiến đang chọn
+            </h3>
+            <label for="edit-section-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Đề mục (nhóm ý kiến)</label>
+            <input id="edit-section-input" list="section-suggestions" type="text" placeholder="Ví dụ: I. Về công tác quản lý:" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm mb-3 focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <datalist id="section-suggestions"></datalist>
+
+            <label for="edit-question-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Nội dung ý kiến</label>
+            <textarea id="edit-question-input" rows="3" placeholder="Nhập nội dung ý kiến..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+            <div class="flex items-center justify-between mt-1.5 mb-3">
+              <span id="edit-word-count" class="text-[11px] font-medium text-slate-500">0 từ</span>
+              <span class="text-[11px] text-slate-400">Ưu tiên ít từ hơn nếu bằng phiếu</span>
+            </div>
+            <button onclick="saveCurrentQuestion()" class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition flex items-center justify-center gap-1.5">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              Lưu / Cập nhật nội dung
+            </button>
+
+            <div class="mt-5 pt-5 border-t border-slate-100">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Phương án biểu quyết</span>
+                <span class="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
+                  <i data-lucide="star" class="w-3 h-3 fill-emerald-500"></i>
+                  Tính là Tán thành
+                </span>
+              </div>
+              <div id="edit-options-list" class="space-y-2 mb-3"></div>
+              <div class="flex gap-2">
+                <input id="new-option-input" type="text" placeholder="Thêm phương án mới..." class="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key==='Enter') addOptionToCurrentPoll()" />
+                <button onclick="addOptionToCurrentPoll()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold shrink-0 transition">+ Thêm</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4 gap-2">
+              <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="list-checks" class="w-4 h-4 text-indigo-600"></i>
+                Danh sách ý kiến theo đề mục
+              </h3>
+              <div class="flex items-center gap-1.5">
+                <span id="poll-count-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+                <button onclick="deleteAllPolls()" title="Xóa tất cả ý kiến" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold transition">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  Xóa hết
+                </button>
+              </div>
+            </div>
+            <div class="space-y-2 mb-4">
+              <input id="new-poll-section-input" list="section-suggestions" type="text" placeholder="Đề mục (VD: I. Về công tác quản lý:)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+              <div class="flex gap-2">
+                <input id="new-poll-input" type="text" placeholder="Nhập ý kiến mới..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key==='Enter') addNewPoll()" />
+                <button onclick="addNewPoll()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shrink-0 transition flex items-center gap-1">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  Thêm
+                </button>
+              </div>
+            </div>
+            <div id="polls-list" class="space-y-3 max-h-[380px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHẾ ĐỘ NGƯỜI THAM GIA (MẶC ĐỊNH) ==================== -->
+    <section id="view-voter" class="max-w-md mx-auto">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
+        <div class="bg-[#0f172a] text-white px-6 py-5 text-center">
+          <p class="text-xs font-bold uppercase tracking-widest text-indigo-300 mb-1">Biểu quyết trực tiếp</p>
+          <p id="voter-status-label" class="text-sm font-medium text-white/95">Đang kết nối...</p>
+        </div>
+
+        <div class="p-6 sm:p-7">
+          <div id="voter-name-gate" class="space-y-4 py-2">
+            <div class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
+              <i data-lucide="user-check" class="w-7 h-7"></i>
+            </div>
+            <div class="text-center">
+              <h2 class="text-xl font-extrabold text-slate-900">Khai báo Họ và tên</h2>
+              <p class="text-sm text-slate-500 mt-1">Vui lòng nhập Họ và tên trước khi vào biểu quyết.</p>
+            </div>
+            <div class="space-y-2">
+              <input id="voter-name-input" type="text" maxlength="80" placeholder="Ví dụ: Nguyễn Văn An" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key==='Enter') saveVoterName()" />
+              <p id="voter-name-error" class="hidden text-xs font-semibold text-rose-600">Vui lòng nhập ít nhất 2 ký tự.</p>
+            </div>
+            <button onclick="saveVoterName()" class="w-full py-3.5 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="arrow-right" class="w-5 h-5"></i>
+              Vào biểu quyết
+            </button>
+          </div>
+
+          <div id="voter-main-content" class="hidden">
+            <div class="flex items-center justify-between gap-2 mb-4 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs">
+              <span class="text-slate-600 truncate">Thành viên: <strong id="voter-name-display" class="text-slate-900"></strong></span>
+              <button onclick="resetVoterName()" class="text-indigo-600 hover:text-indigo-800 font-semibold shrink-0">Đổi tên</button>
+            </div>
+
+            <div id="voter-question-card" class="bg-slate-50 border border-slate-200 rounded-2xl p-5 mb-6 text-center">
+              <span id="voter-section-label" class="hidden text-xs font-extrabold uppercase tracking-wider text-indigo-700 bg-indigo-100/80 px-3 py-1 rounded-full inline-block mb-2"></span>
+              <span id="voter-poll-counter" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">Ý kiến hiện tại</span>
+              <h2 id="voter-question" class="text-xl sm:text-2xl font-bold text-slate-900 leading-snug">Đang tải nội dung...</h2>
+            </div>
+
+            <div id="voter-state-idle" class="text-center py-6 space-y-3">
+              <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto"><i data-lucide="hourglass" class="w-7 h-7"></i></div>
+              <p class="font-semibold text-slate-800 text-base">Chờ người chủ trì mở biểu quyết...</p>
+            </div>
+
+            <div id="voter-state-voting" class="hidden space-y-3">
+              <div id="voter-options-container" class="space-y-3"></div>
+            </div>
+
+            <div id="voter-state-voted" class="hidden text-center py-6 space-y-3 animate-pop-in">
+              <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto"><i data-lucide="check" class="w-8 h-8"></i></div>
+              <p class="font-bold text-slate-900 text-lg">Đã ghi nhận biểu quyết!</p>
+            </div>
+
+            <div id="voter-state-ended" class="hidden animate-pop-in">
+              <div class="bg-white border-2 border-emerald-200 rounded-2xl p-5 text-left">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                  <p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Kết quả vòng</p>
+                  <span class="text-xs font-bold text-slate-600">Tổng: <span id="voter-total-votes" class="text-slate-900">0</span> phiếu</span>
+                </div>
+                <div id="voter-options-results" class="space-y-3"></div>
+              </div>
+            </div>
+
+            <div id="voter-state-summary" class="hidden animate-pop-in space-y-3">
+              <div id="voter-summary-leaderboard" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nút ổ khóa nhỏ kín đáo góc dưới màn hình chỉ dành cho Quản lý -->
+      <div class="mt-6 flex justify-center">
+        <button onclick="openPinModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition">
+          <i data-lucide="lock" class="w-3 h-3"></i>
+          Quản lý
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal xác nhận dùng chung -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeConfirmModal()">
+    <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-xl animate-pop-in">
+      <h3 id="confirm-modal-title" class="text-lg font-extrabold text-slate-900 mb-1">Xác nhận</h3>
+      <p id="confirm-modal-msg" class="text-sm text-slate-600 mb-5"></p>
+      <div class="flex gap-2">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Hủy</button>
+        <button id="confirm-modal-ok" onclick="runConfirmModalAction()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition">Xóa ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal đổi tên đề mục -->
+  <div id="section-rename-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeRenameSectionModal()">
+    <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-xl animate-pop-in">
+      <h3 class="text-lg font-extrabold text-slate-900 mb-1">Chỉnh sửa tên đề mục</h3>
+      <p class="text-xs text-slate-500 mb-3">Đổi tên sẽ tự động cập nhật cho tất cả ý kiến thuộc đề mục này.</p>
+      <input id="rename-section-input" type="text" placeholder="Ví dụ: I. Về công tác quản lý:" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm mb-4 focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key==='Enter') confirmRenameSection()" />
+      <div class="flex gap-2">
+        <button onclick="closeRenameSectionModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Hủy</button>
+        <button onclick="confirmRenameSection()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">Lưu đề mục</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal nhập mã PIN vào Quản lý -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePinModal()">
+    <div class="bg-white rounded-3xl p-6 max-w-xs w-full shadow-xl animate-pop-in text-center">
+      <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="shield-check" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900">Mở khóa Quản lý</h3>
+      <p class="text-xs text-slate-500 mt-1 mb-4">Nhập mã PIN dành cho người chủ trì (mặc định: <code>1234</code>).</p>
+      <input id="pin-input" type="password" inputmode="numeric" maxlength="10" placeholder="••••" class="w-full text-center tracking-widest text-xl font-bold rounded-xl border border-slate-300 px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 outline-none mb-2" onkeydown="if(event.key==='Enter') verifyPin()" />
+      <p id="pin-error" class="hidden text-xs font-semibold text-rose-600 mb-3">Mã PIN không đúng!</p>
+      <div class="flex gap-2 mt-2">
+        <button onclick="closePinModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">Hủy</button>
+        <button onclick="verifyPin()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">Mở khóa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal xem ai đã bầu (Riêng tư - chỉ Quản lý) -->
+  <div id="vote-log-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeVoteLogModal()">
+    <div class="bg-white rounded-3xl p-6 max-w-2xl w-full shadow-xl animate-pop-in flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Chi tiết ai đã bầu (Riêng tư)</h3>
+          <p class="text-xs text-slate-500">Chỉ Quản lý xem được — không hiển thị trên màn hình tổng kết.</p>
+        </div>
+        <button onclick="closeVoteLogModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex flex-wrap gap-2 mb-3">
+        <select id="log-poll-filter" onchange="renderVoteLog()" class="text-xs sm:text-sm rounded-xl border border-slate-300 px-3 py-2 outline-none flex-1 min-w-[180px]"></select>
+        <input id="log-search-input" type="text" oninput="renderVoteLog()" placeholder="Tìm theo tên..." class="text-xs sm:text-sm rounded-xl border border-slate-300 px-3 py-2 outline-none flex-1 min-w-[160px]" />
+        <button onclick="deleteFilteredVotes()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-semibold shrink-0 transition">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          Xóa tất cả đang lọc
+        </button>
+      </div>
+      <div id="vote-log-list" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Modals QR, Reset, Cloud -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeQrModal()">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-xl animate-pop-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-xl font-extrabold text-slate-900">Mã QR tham gia</h3>
+        <button onclick="closeQrModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex gap-2 mb-4">
+        <input id="custom-public-url" type="url" placeholder="https://sites.google.com/view/..." class="flex-1 text-xs sm:text-sm rounded-xl border border-slate-300 px-3 py-2 outline-none" oninput="onCustomUrlChange()" />
+        <button onclick="clearCustomPublicUrl()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 shrink-0">Mặc định</button>
+      </div>
+      <div class="flex justify-center p-4 bg-white rounded-2xl border border-slate-200 mb-4"><img id="modal-qr-img" src="" alt="Mã QR lớn" class="w-60 h-60 rounded-lg" /></div>
+      <p class="text-[11px] text-slate-400 text-center break-all mb-4" id="modal-qr-url-text"></p>
+      <div class="flex gap-2">
+        <button onclick="copyVoterLink()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm">Sao chép link</button>
+        <button onclick="closeQrModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeResetModal()">
+    <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-xl animate-pop-in">
+      <h3 class="text-lg font-bold text-slate-900 mb-1">Đặt lại lượt biểu quyết?</h3>
+      <p class="text-sm text-slate-500 mb-5">Toàn bộ phiếu của ý kiến đang chọn sẽ bị xóa.</p>
+      <div class="flex gap-2">
+        <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">Hủy</button>
+        <button onclick="executeResetVotes()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-semibold text-sm">Đặt lại ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sync-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeSyncModal()">
+    <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-lg w-full shadow-xl animate-pop-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-slate-900">Cài đặt Cloud &amp; Mã PIN</h3>
+        <button onclick="closeSyncModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <label class="block text-xs font-bold text-slate-600 mb-1">Cấu hình Firebase JSON</label>
+      <textarea id="firebase-config-input" rows="5" class="w-full font-mono text-xs rounded-xl border border-slate-300 p-3 outline-none resize-none mb-3"></textarea>
+      <label class="block text-xs font-bold text-slate-600 mb-1">Đổi mã PIN Quản lý</label>
+      <input id="admin-pin-setting" type="text" maxlength="10" placeholder="1234" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm mb-4 outline-none" />
+      <div class="flex flex-wrap gap-2">
+        <button onclick="saveFirebaseConfig()" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-indigo-600 text-white font-semibold text-sm">Lưu &amp; Kết nối</button>
+        <button onclick="switchToLocalMode()" class="py-2.5 px-4 rounded-xl bg-amber-100 text-amber-900 font-semibold text-sm">Dùng Local</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyA61_TerSQ6k1rfGsJROMyLAJyI6ibnpks",
+      authDomain: "bieu-quyet-8399a.firebaseapp.com",
+      projectId: "bieu-quyet-8399a",
+      storageBucket: "bieu-quyet-8399a.firebasestorage.app",
+      messagingSenderId: "1067167064360",
+      appId: "1:1067167064360:web:3ffa28894b44757bb6f01d",
+      measurementId: "G-7PG5NEY9T5"
+    };
+
+    const STORAGE_KEY_STATE = 'live_voting_v4_state';
+    const STORAGE_KEY_FB_CONFIG = 'live_voting_v4_fb_config';
+    const STORAGE_KEY_PUBLIC_URL = 'live_voting_v4_public_url';
+    const STORAGE_KEY_VOTER_NAME = 'live_voting_v4_voter_name';
+    const STORAGE_KEY_ADMIN_PIN = 'live_voting_v4_admin_pin';
+
+    const memoryStorage = {};
+    const safeGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return memoryStorage[k] || null; } };
+    const safeSet = (k, v) => { memoryStorage[k] = v; try { localStorage.setItem(k, v); } catch (e) {} };
+    const safeRemove = (k) => { delete memoryStorage[k]; try { localStorage.removeItem(k); } catch (e) {} };
+
+    let bc = null;
+    try { if (typeof BroadcastChannel !== 'undefined') bc = new BroadcastChannel('live_voting_v4_channel'); } catch (e) {}
+
+    // ===== GOM NHỊP RENDER (GIẢM GIẬT TRÊN ĐIỆN THOẠI) =====
+    let renderRafId = null;
+    let lastIconSig = '';
+    function refreshIconsIfNeeded(sig) {
+      if (!window.lucide) return;
+      if (sig && sig === lastIconSig) return;
+      lastIconSig = sig || String(Date.now());
+      lucide.createIcons();
+    }
+    function scheduleRenderUI() {
+      if (renderRafId !== null) return;
+      renderRafId = requestAnimationFrame(() => {
+        renderRafId = null;
+        renderUI();
+      });
+    }
+
+    // ===== MODAL XÁC NHẬN DÙNG CHUNG =====
+    let pendingConfirmAction = null;
+    function openConfirmModal(title, msg, actionFn, okLabel = 'Xóa ngay') {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-msg').textContent = msg;
+      document.getElementById('confirm-modal-ok').textContent = okLabel;
+      pendingConfirmAction = actionFn;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+      refreshIconsIfNeeded('modal-confirm');
+    }
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+    function runConfirmModalAction() {
+      const fn = pendingConfirmAction;
+      closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    }
+
+    // ===== ĐỔI TÊN ĐỀ MỤC =====
+    let renamingOldSection = '';
+    function openRenameSectionModal(oldSection) {
+      renamingOldSection = oldSection;
+      const inp = document.getElementById('rename-section-input');
+      inp.value = oldSection === 'Chưa phân đề mục' ? '' : oldSection;
+      document.getElementById('section-rename-modal').classList.remove('hidden');
+      setTimeout(() => inp.focus(), 50);
+    }
+    function closeRenameSectionModal() {
+      renamingOldSection = '';
+      document.getElementById('section-rename-modal').classList.add('hidden');
+    }
+    function confirmRenameSection() {
+      const newName = (document.getElementById('rename-section-input').value || '').trim();
+      const targetPolls = polls.filter(p => (p.section || '').trim() === (renamingOldSection === 'Chưa phân đề mục' ? '' : renamingOldSection));
+      targetPolls.forEach(p => {
+        p.section = newName;
+        if (isCloudConnected && db) getPollsCol().doc(p.id).update({ section: newName }).catch(() => {});
+      });
+      closeRenameSectionModal();
+      saveLocalState();
+      renderUI();
+      showToast('Đã cập nhật tên đề mục!', 'success');
+    }
+
+    let isHostUnlocked = false;
+    let currentMode = 'voter';
+
+    const getAdminPin = () => (safeGet(STORAGE_KEY_ADMIN_PIN) || '1234').trim();
+    function openPinModal() {
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      document.getElementById('pin-modal').classList.remove('hidden');
+      refreshIconsIfNeeded('modal-pin');
+      setTimeout(() => document.getElementById('pin-input').focus(), 50);
+    }
+    const closePinModal = () => document.getElementById('pin-modal').classList.add('hidden');
+    function verifyPin() {
+      const val = document.getElementById('pin-input').value.trim();
+      if (val === getAdminPin()) {
+        isHostUnlocked = true;
+        closePinModal();
+        switchMode('host');
+        showToast('Đã mở khóa chế độ Quản lý!', 'success');
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+        document.getElementById('pin-input').focus();
+      }
+    }
+    function lockHostMode() {
+      isHostUnlocked = false;
+      switchMode('voter');
+      showToast('Đã khóa và quay về màn hình bỏ phiếu.', 'info');
+    }
+
+    let isPseudoFullscreen = false;
+    function isFullscreenActive() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement || isPseudoFullscreen);
+    }
+    function syncFullscreenUI() {
+      const active = isFullscreenActive();
+      const card = document.getElementById('host-stage-card');
+      const editorCol = document.getElementById('host-editor-col');
+      const stageCol = document.getElementById('host-stage-col');
+      const btn = document.getElementById('btn-fullscreen');
+      if (card) card.classList.toggle('pseudo-fullscreen', active && !document.fullscreenElement && !document.webkitFullscreenElement);
+      if (editorCol) editorCol.classList.toggle('hidden', active);
+      if (stageCol) stageCol.className = active ? 'col-span-12 space-y-5' : 'lg:col-span-7 xl:col-span-8 space-y-5';
+      if (btn) btn.innerHTML = `<i data-lucide="${active ? 'minimize-2' : 'maximize-2'}" class="w-4 h-4"></i><span id="fullscreen-label" class="hidden sm:inline">${active ? 'Thu nhỏ' : 'Toàn màn hình'}</span>`;
+      lastIconSig = '';
+      refreshIconsIfNeeded('fs-' + active);
+    }
+    async function toggleFullscreen() {
+      const card = document.getElementById('host-stage-card');
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        try { await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); } catch (e) {}
+        isPseudoFullscreen = false; syncFullscreenUI(); return;
+      }
+      if (isPseudoFullscreen) { isPseudoFullscreen = false; syncFullscreenUI(); return; }
+      const req = card && (card.requestFullscreen || card.webkitRequestFullscreen);
+      if (req) {
+        try { await req.call(card); isPseudoFullscreen = false; syncFullscreenUI(); return; } catch (e) {}
+      }
+      isPseudoFullscreen = true; syncFullscreenUI();
+    }
+    document.addEventListener('fullscreenchange', syncFullscreenUI);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isPseudoFullscreen) { isPseudoFullscreen = false; syncFullscreenUI(); } });
+
+    const getVoterName = () => (safeGet(STORAGE_KEY_VOTER_NAME) || '').trim();
+    function saveVoterName() {
+      const input = document.getElementById('voter-name-input');
+      const err = document.getElementById('voter-name-error');
+      const name = (input.value || '').trim().replace(/\s+/g, ' ');
+      if (name.length < 2) { err.classList.remove('hidden'); input.focus(); return; }
+      err.classList.add('hidden');
+      safeSet(STORAGE_KEY_VOTER_NAME, name);
+      renderUI();
+      showToast(`Xin chào ${name}!`, 'success');
+    }
+    function resetVoterName() {
+      safeRemove(STORAGE_KEY_VOTER_NAME);
+      const input = document.getElementById('voter-name-input');
+      if (input) input.value = '';
+      renderUI();
+      if (input) input.focus();
+    }
+
+    function getDefaultPolls() {
+      const now = Date.now();
+      return [
+        { id: 'poll-1', section: 'I. Về công tác quản lý:', question: 'Quản lý cần chặt chẽ hơn.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 0, createdAt: now - 4000 },
+        { id: 'poll-2', section: 'I. Về công tác quản lý:', question: 'Cần thường xuyên kiểm tra xử lý các trường hợp vi phạm.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 1, createdAt: now - 3000 },
+        { id: 'poll-3', section: 'II. Về công tác giảng dạy:', question: 'Cần nâng cấp phương pháp giảng dạy.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 2, createdAt: now - 2000 },
+        { id: 'poll-4', section: 'II. Về công tác giảng dạy:', question: 'Cần chú ý và giúp đỡ các học sinh khó khăn.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 3, createdAt: now - 1000 }
+      ];
+    }
+
+    let sessionState = { activePollId: 'poll-1', status: 'voting', resetVersion: 1, seq: 0 };
+    let polls = getDefaultPolls();
+    let allVotes = [];
+    let isCloudConnected = false, fbApp = null, db = null, unsubs = [];
+
+    const countWords = (t) => (!t ? 0 : t.trim().split(/\s+/).filter(Boolean).length);
+    const escapeHtml = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const escapeJsAttr = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const getActivePoll = () => (!polls.length ? null : polls.find(p => p.id === sessionState.activePollId) || polls[0]);
+    const getPollOptions = (p) => (p && Array.isArray(p.options) && p.options.length ? p.options : ['Tán thành', 'Không tán thành']);
+    const getPrimaryOptionIndex = (p) => {
+      if (!p) return 0;
+      const opts = getPollOptions(p), idx = Number(p.primaryOptionIndex);
+      return (!Number.isNaN(idx) && idx >= 0 && idx < opts.length) ? idx : 0;
+    };
+    const getPollSection = (p) => (p && typeof p.section === 'string' ? p.section.trim() : '');
+    const getPollRoundVersion = (p) => {
+      if (!p) return 1;
+      const map = (sessionState && sessionState.pollVersions && typeof sessionState.pollVersions === 'object')
+        ? sessionState.pollVersions
+        : {};
+      const v = Number(map[p.id] ?? p.roundVersion ?? 1);
+      return Number.isFinite(v) && v >= 1 ? v : 1;
+    };
+    const getVotesForPollRound = (p) => {
+      if (!p) return [];
+      const roundVer = getPollRoundVersion(p);
+      return allVotes.filter(v =>
+        v &&
+        v.pollId === p.id &&
+        Number(v.roundVersion ?? 1) === roundVer
+      );
+    };
+    const getAgreeCountForPoll = (p) => {
+      if (!p) return 0;
+      const primaryIdx = getPrimaryOptionIndex(p);
+      return getVotesForPollRound(p).filter(v => Number(v.optionIndex) === primaryIdx).length;
+    };
+    const getOptionCountsForPoll = (p) => {
+      if (!p) return [];
+      const opts = getPollOptions(p);
+      const pollVotes = getVotesForPollRound(p);
+      return opts.map((label, idx) => ({
+        label,
+        idx,
+        count: pollVotes.filter(v => Number(v.optionIndex) === idx).length
+      }));
+    };
+    function renderOptionBreakdown(containerEl, poll, compact = false) {
+      if (!containerEl || !poll) return 0;
+      const counts = getOptionCountsForPoll(poll);
+      const total = counts.reduce((sum, item) => sum + item.count, 0);
+      const barColors = ['bg-emerald-500', 'bg-rose-500', 'bg-indigo-500', 'bg-amber-500', 'bg-cyan-500', 'bg-purple-500'];
+      const textColors = ['text-emerald-700', 'text-rose-700', 'text-indigo-700', 'text-amber-700', 'text-cyan-700', 'text-purple-700'];
+      containerEl.innerHTML = counts.map((item, i) => {
+        const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
+        const barColor = barColors[i % barColors.length];
+        const textColor = textColors[i % textColors.length];
+        return `<div class="${compact ? 'space-y-1.5' : 'space-y-2'}">
+          <div class="flex items-center justify-between gap-3">
+            <span class="${compact ? 'text-sm' : 'text-base sm:text-lg'} font-bold text-slate-900 break-words">${escapeHtml(item.label)}</span>
+            <span class="${compact ? 'text-sm' : 'text-base sm:text-lg'} font-black ${textColor} shrink-0">${item.count} người <span class="text-xs font-semibold text-slate-500">(${pct}%)</span></span>
+          </div>
+          <div class="w-full ${compact ? 'h-3' : 'h-4'} bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+          </div>
+        </div>`;
+      }).join('');
+      return total;
+    }
+    const getVotedKey = (pollId, ver) => {
+      const p = polls.find(item => item.id === pollId);
+      const roundVer = ver !== undefined ? ver : getPollRoundVersion(p);
+      return `live_vote_v4_done_${pollId}_r${roundVer}`;
+    };
+
+    function updateSectionSuggestions() {
+      const dl = document.getElementById('section-suggestions');
+      if (!dl) return;
+      const seen = [];
+      polls.forEach(p => {
+        const sec = getPollSection(p);
+        if (sec && !seen.includes(sec)) seen.push(sec);
+      });
+      dl.innerHTML = seen.map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = safeGet(STORAGE_KEY_STATE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.polls)) polls = parsed.polls;
+          if (parsed.sessionState) sessionState = Object.assign({}, sessionState, parsed.sessionState);
+          if (Array.isArray(parsed.allVotes)) allVotes = parsed.allVotes;
+        }
+      } catch (e) {}
+      polls.sort((a, b) => (a.order ?? a.createdAt ?? 0) - (b.order ?? b.createdAt ?? 0));
+      if (!polls.find(p => p.id === sessionState.activePollId)) sessionState.activePollId = polls[0]?.id || null;
+    }
+
+    function saveLocalState(broadcast = true) {
+      try {
+        safeSet(STORAGE_KEY_STATE, JSON.stringify({ sessionState, polls, allVotes }));
+        if (broadcast && bc) bc.postMessage({ type: 'SYNC', payload: { sessionState, polls, allVotes } });
+      } catch (e) {}
+    }
+
+    if (bc) bc.onmessage = (e) => {
+      if (isCloudConnected || !e.data || e.data.type !== 'SYNC') return;
+      ({ sessionState = sessionState, polls = polls, allVotes = allVotes } = e.data.payload || {});
+      scheduleRenderUI();
+    };
+
+    function getVoterUrl() {
+      const base = (safeGet(STORAGE_KEY_PUBLIC_URL) || '').trim() || 'https://sites.google.com/view/bieu-quyet-12t1/full-page-embed';
+      try { const u = new URL(base); u.searchParams.set('mode', 'vote'); u.hash = ''; return u.toString(); }
+      catch (e) { return base.split('?')[0].split('#')[0] + '?mode=vote'; }
+    }
+
+    function renderQRCodes() {
+      const url = getVoterUrl();
+      const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=' + encodeURIComponent(url);
+      ['inline-qr-img', 'modal-qr-img'].forEach(id => { const el = document.getElementById(id); if (el) el.src = qr; });
+      const p = document.getElementById('voter-link-preview'); if (p) p.value = url;
+      const t = document.getElementById('modal-qr-url-text'); if (t) t.textContent = url;
+    }
+
+    function onCustomUrlChange() { safeSet(STORAGE_KEY_PUBLIC_URL, document.getElementById('custom-public-url').value.trim()); renderQRCodes(); }
+    function clearCustomPublicUrl() { safeRemove(STORAGE_KEY_PUBLIC_URL); document.getElementById('custom-public-url').value = ''; renderQRCodes(); }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-slate-900 text-white' };
+      const el = document.createElement('div');
+      el.className = (colors[type] || colors.info) + ' px-4 py-3 rounded-xl shadow-lg text-sm font-medium pointer-events-auto animate-pop-in';
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2800);
+    }
+
+    function copyVoterLink() {
+      const temp = document.createElement('textarea'); temp.value = getVoterUrl(); temp.style.position = 'fixed'; temp.style.opacity = '0';
+      document.body.appendChild(temp); temp.select();
+      try { document.execCommand('copy'); showToast('Đã sao chép link tham gia!', 'success'); } catch (e) {}
+      document.body.removeChild(temp);
+    }
+
+    function openQrModal() { document.getElementById('custom-public-url').value = safeGet(STORAGE_KEY_PUBLIC_URL) || ''; renderQRCodes(); document.getElementById('qr-modal').classList.remove('hidden'); refreshIconsIfNeeded('modal-qr'); }
+    const closeQrModal = () => document.getElementById('qr-modal').classList.add('hidden');
+    const openResetModal = () => { document.getElementById('reset-modal').classList.remove('hidden'); refreshIconsIfNeeded('modal-reset'); };
+    const closeResetModal = () => document.getElementById('reset-modal').classList.add('hidden');
+    function openSyncModal() {
+      document.getElementById('firebase-config-input').value = safeGet(STORAGE_KEY_FB_CONFIG) || JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+      document.getElementById('admin-pin-setting').value = getAdminPin();
+      document.getElementById('sync-modal').classList.remove('hidden');
+      refreshIconsIfNeeded('modal-sync');
+    }
+    const closeSyncModal = () => document.getElementById('sync-modal').classList.add('hidden');
+
+    function openVoteLogModal() {
+      const sel = document.getElementById('log-poll-filter');
+      sel.innerHTML = `<option value="ALL">Tất cả ý kiến (${allVotes.length} phiếu)</option>` +
+        polls.map((p, i) => {
+          const sec = getPollSection(p);
+          return `<option value="${p.id}">${sec ? '[' + escapeHtml(sec) + '] ' : ''}Ý kiến #${i + 1}: ${escapeHtml(p.question.slice(0, 40))}...</option>`;
+        }).join('');
+      renderVoteLog();
+      document.getElementById('vote-log-modal').classList.remove('hidden');
+      refreshIconsIfNeeded('modal-log');
+    }
+    const closeVoteLogModal = () => document.getElementById('vote-log-modal').classList.add('hidden');
+
+    function deleteFilteredVotes() {
+      const filterPoll = document.getElementById('log-poll-filter').value;
+      const q = (document.getElementById('log-search-input').value || '').trim().toLowerCase();
+      const targets = allVotes.filter(v => {
+        if (!v) return false;
+        if (filterPoll !== 'ALL' && v.pollId !== filterPoll) return false;
+        if (q && !(v.voterName || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!targets.length) return showToast('Không có phiếu nào để xóa.', 'info');
+      openConfirmModal(
+        'Xóa phiếu biểu quyết?',
+        `Bạn có chắc muốn xóa ${targets.length} phiếu biểu quyết đang hiển thị không?`,
+        () => {
+          const targetIds = new Set(targets.map(t => t.id));
+          allVotes = allVotes.filter(v => v && !targetIds.has(v.id));
+          targets.forEach(t => {
+            if (t && t.pollId) safeRemove(getVotedKey(t.pollId, Number(t.roundVersion || 1)));
+          });
+          saveLocalState();
+          renderVoteLog();
+          renderUI();
+          showToast(`Đã xóa ${targets.length} phiếu biểu quyết!`, 'info');
+          if (isCloudConnected && db) {
+            targets.forEach(t => { if (t && t.id) getVotesCol().doc(t.id).delete().catch(() => {}); });
+          }
+        }
+      );
+    }
+
+    function deleteVote(voteId) {
+      if (!voteId) return;
+      openConfirmModal(
+        'Xóa phiếu bầu?',
+        'Bạn có chắc muốn xóa phiếu biểu quyết này không?',
+        () => {
+          const target = allVotes.find(v => v && v.id === voteId);
+          allVotes = allVotes.filter(v => v && v.id !== voteId);
+          if (target && target.pollId) {
+            safeRemove(getVotedKey(target.pollId, Number(target.roundVersion || 1)));
+          }
+          saveLocalState();
+          renderVoteLog();
+          renderUI();
+          showToast('Đã xóa phiếu biểu quyết!', 'info');
+          if (isCloudConnected && db) {
+            getVotesCol().doc(voteId).delete().catch(() => {});
+          }
+        }
+      );
+    }
+
+    function renderVoteLog() {
+      const filterPoll = document.getElementById('log-poll-filter').value;
+      const q = (document.getElementById('log-search-input').value || '').trim().toLowerCase();
+      const filtered = allVotes.filter(v => {
+        if (!v) return false;
+        if (filterPoll !== 'ALL' && v.pollId !== filterPoll) return false;
+        if (q && !(v.voterName || '').toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      const listEl = document.getElementById('vote-log-list');
+      if (!filtered.length) {
+        listEl.innerHTML = '<p class="text-sm text-slate-500 text-center py-6">Chưa có phiếu bầu nào.</p>';
+        return;
+      }
+      listEl.innerHTML = filtered.map(v => {
+        const pollIdx = polls.findIndex(p => p.id === v.pollId);
+        const timeStr = v.createdAt ? new Date(v.createdAt).toLocaleTimeString('vi-VN') : '';
+        return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(v.voterName || 'Ẩn danh')}</p>
+            <p class="text-xs text-slate-500 truncate">Ý kiến #${pollIdx >= 0 ? pollIdx + 1 : '?'} • ${timeStr}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800">${escapeHtml(v.optionText || 'Phương án ' + (Number(v.optionIndex) + 1))}</span>
+            <button onclick="deleteVote('${escapeHtml(v.id)}')" title="Xóa phiếu" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+      lastIconSig = '';
+      refreshIconsIfNeeded('vote-log-' + filtered.length);
+    }
+
+    function switchMode(mode) {
+      if (mode === 'host' && !isHostUnlocked) { mode = 'voter'; }
+      currentMode = mode;
+      if (mode !== 'host' && isFullscreenActive()) {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          try { (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); } catch (e) {}
+        }
+        isPseudoFullscreen = false;
+        syncFullscreenUI();
+      }
+      document.getElementById('view-host').classList.toggle('hidden', mode !== 'host');
+      document.getElementById('view-voter').classList.toggle('hidden', mode !== 'voter');
+      document.getElementById('host-header-controls').classList.toggle('hidden', mode !== 'host');
+      lastIconSig = '';
+      renderUI();
+    }
+
+    function setConnectionBadge(cloud) {
+      document.getElementById('conn-badge').className = cloud ? 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800' : 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+      document.getElementById('conn-dot').className = 'inline-block w-2 h-2 rounded-full ' + (cloud ? 'bg-emerald-500' : 'bg-amber-500');
+      document.getElementById('conn-text').textContent = cloud ? 'Cloud' : 'Local';
+    }
+
+    function renderSummaryInto(containerEl, compact = false) {
+      const badgeColors = ['bg-emerald-50 text-emerald-800 border-emerald-200', 'bg-rose-50 text-rose-800 border-rose-200', 'bg-indigo-50 text-indigo-800 border-indigo-200', 'bg-amber-50 text-amber-800 border-amber-200'];
+      const ranked = polls.map(p => ({
+        poll: p,
+        agreeCount: getAgreeCountForPoll(p),
+        optionCounts: getOptionCountsForPoll(p),
+        wordCount: countWords(p.question)
+      })).sort((a, b) => (b.agreeCount !== a.agreeCount ? b.agreeCount - a.agreeCount : a.wordCount - b.wordCount));
+      containerEl.innerHTML = ranked.map((item, idx) => {
+        const rank = idx + 1;
+        const total = item.optionCounts.reduce((s, o) => s + o.count, 0);
+        const sec = getPollSection(item.poll);
+        const rankClass = rank === 1 ? 'bg-amber-400 text-amber-950' : rank === 2 ? 'bg-slate-300 text-slate-800' : rank === 3 ? 'bg-orange-200 text-orange-900' : 'bg-slate-100 text-slate-600';
+        const breakdownHtml = item.optionCounts.map((o, oi) =>
+          `<span class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full border ${badgeColors[oi % badgeColors.length]}">${escapeHtml(o.label)}: ${o.count}</span>`
+        ).join('');
+        return `<div class="${compact ? 'p-3' : 'p-4'} rounded-2xl border ${rank === 1 ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-slate-200'} shadow-sm space-y-2.5">
+          <div class="flex items-start gap-3 min-w-0">
+            <span class="w-8 h-8 rounded-xl ${rankClass} font-black text-sm flex items-center justify-center shrink-0">${rank}</span>
+            <div class="min-w-0 flex-1">
+              ${sec ? `<span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-indigo-600 block mb-0.5">${escapeHtml(sec)}</span>` : ''}
+              <p class="${compact ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'} font-bold text-slate-900 leading-snug break-words">${escapeHtml(item.poll.question)}</p>
+              <div class="flex flex-wrap items-center gap-2 mt-1">
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${item.wordCount} từ</span>
+                <span class="text-[11px] font-semibold text-slate-500">Tổng: ${total} phiếu</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pl-11">${breakdownHtml}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderGroupedPollsList(activePoll) {
+      const pollsListEl = document.getElementById('polls-list');
+      if (!polls.length) {
+        pollsListEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-4">Chưa có ý kiến nào.</p>';
+        return;
+      }
+
+      const groups = [];
+      polls.forEach((p, globalIdx) => {
+        const sec = getPollSection(p) || 'Chưa phân đề mục';
+        let g = groups.find(item => item.name === sec);
+        if (!g) {
+          g = { name: sec, items: [] };
+          groups.push(g);
+        }
+        g.items.push({ poll: p, globalIdx });
+      });
+
+      pollsListEl.innerHTML = groups.map(group => {
+        const itemsHtml = group.items.map((entry, localIdx) => {
+          const p = entry.poll;
+          const i = entry.globalIdx;
+          const isActive = activePoll && p.id === activePoll.id;
+          return `<div class="p-3 rounded-xl border flex items-start justify-between gap-2 ${isActive ? 'bg-indigo-50 border-indigo-300' : 'bg-slate-50 border-slate-200'}">
+            <div class="flex-1 min-w-0 cursor-pointer" onclick="selectPoll('${p.id}')">
+              <div class="text-[11px] font-bold ${isActive ? 'text-indigo-600' : 'text-slate-400'}">${localIdx + 1}. • ${countWords(p.question)} từ • ${getAgreeCountForPoll(p)} tán thành</div>
+              <p class="text-sm font-medium text-slate-800 break-words mt-0.5">${escapeHtml(p.question)}</p>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button onclick="movePoll(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="p-1 rounded-lg text-slate-400 disabled:opacity-30"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+              <button onclick="movePoll(${i}, 1)" ${i === polls.length - 1 ? 'disabled' : ''} class="p-1 rounded-lg text-slate-400 disabled:opacity-30"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+              <button onclick="deletePoll('${p.id}')" title="Xóa ý kiến" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>`;
+        }).join('');
+
+        return `<div class="space-y-2">
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-indigo-50/70 border border-indigo-100">
+            <span class="text-xs font-extrabold text-indigo-900 truncate">${escapeHtml(group.name)}</span>
+            <button onclick="openRenameSectionModal('${escapeJsAttr(group.name)}')" title="Sửa tên đề mục" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold shrink-0 transition">
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+              Sửa đề mục
+            </button>
+          </div>
+          <div class="space-y-2 pl-1">${itemsHtml}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderUI() {
+      updateSectionSuggestions();
+      const activePoll = getActivePoll(), options = getPollOptions(activePoll), primaryIdx = getPrimaryOptionIndex(activePoll);
+      const activeSection = getPollSection(activePoll);
+      const questionText = activePoll ? activePoll.question : 'Chưa có ý kiến nào.';
+      const status = sessionState.status || 'idle', activeIndex = activePoll ? polls.findIndex(p => p.id === activePoll.id) : -1;
+      const pollSig = polls.map(p => `${p.id}:${p.section || ''}:${p.question}:${(p.options || []).join(',')}`).join('|');
+
+      if (currentMode === 'host') {
+        document.getElementById('host-eyebrow').textContent = status === 'summary' ? 'TỔNG KẾT XẾP HẠNG' : (activeSection || 'NỘI DUNG BIỂU QUYẾT');
+        document.getElementById('host-display-question').textContent = status === 'summary' ? 'Bảng tổng kết toàn bộ cuộc biểu quyết' : questionText;
+        document.getElementById('host-poll-index').textContent = `Ý kiến ${activeIndex >= 0 ? activeIndex + 1 : 0} / ${polls.length}`;
+        document.getElementById('btn-prev-poll').disabled = activeIndex <= 0;
+        document.getElementById('btn-next-poll').disabled = activeIndex < 0 || activeIndex >= polls.length - 1;
+
+        ['host-state-idle','host-state-voting','host-state-ended','host-state-summary'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        const badge = document.getElementById('host-status-badge');
+        if (status === 'idle') { badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-700 text-slate-200'; badge.textContent = 'Chờ bắt đầu'; document.getElementById('host-state-idle').classList.remove('hidden'); }
+        else if (status === 'voting') { badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-500 text-white'; badge.textContent = 'Đang mở biểu quyết'; document.getElementById('host-state-voting').classList.remove('hidden'); }
+        else if (status === 'ended') { badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-white'; badge.textContent = 'Đã kết thúc'; document.getElementById('host-state-ended').classList.remove('hidden'); const total = renderOptionBreakdown(document.getElementById('host-options-results'), activePoll, false); document.getElementById('host-total-votes').textContent = total ?? 0; }
+        else { badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-400 text-amber-950'; badge.textContent = 'Bảng tổng kết'; document.getElementById('host-state-summary').classList.remove('hidden'); renderSummaryInto(document.getElementById('summary-leaderboard'), false); }
+
+        const editSecInput = document.getElementById('edit-section-input');
+        if (editSecInput && document.activeElement !== editSecInput) editSecInput.value = activeSection;
+
+        const editInput = document.getElementById('edit-question-input');
+        if (document.activeElement !== editInput) editInput.value = activePoll ? activePoll.question : '';
+        document.getElementById('edit-word-count').textContent = `${countWords(editInput.value)} từ`;
+
+        const editOptionsList = document.getElementById('edit-options-list');
+        if (!activePoll) {
+          editOptionsList.innerHTML = '<p class="text-xs text-slate-400 py-2">Hãy thêm ít nhất 1 ý kiến ở bên dưới để chỉnh phương án.</p>';
+        } else if (!editOptionsList.contains(document.activeElement)) {
+          editOptionsList.innerHTML = options.map((opt, i) => `
+            <div class="flex items-center gap-1.5">
+              <button onclick="setPrimaryOption(${i})" title="Đặt làm phương án Tán thành" class="w-8 h-8 rounded-lg ${i === primaryIdx ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-100 text-slate-400'} flex items-center justify-center shrink-0">
+                <i data-lucide="star" class="w-4 h-4 ${i === primaryIdx ? 'fill-emerald-500' : ''}"></i>
+              </button>
+              <input type="text" value="${escapeHtml(opt)}" onchange="updateOptionText(${i}, this.value)" class="flex-1 rounded-lg border ${i === primaryIdx ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-300'} px-2.5 py-1.5 text-xs sm:text-sm outline-none" />
+              ${options.length > 2
+                ? `<button onclick="removeOptionFromCurrentPoll(${i})" title="Xóa phương án" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`
+                : `<button disabled title="Cần tối thiểu 2 phương án" class="p-1.5 rounded-lg text-slate-300 cursor-not-allowed"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`}
+            </div>`).join('');
+        }
+
+        document.getElementById('btn-start-vote').disabled = status === 'voting' || !activePoll;
+        document.getElementById('btn-end-vote').disabled = status !== 'voting';
+        document.getElementById('poll-count-badge').textContent = polls.length;
+        renderGroupedPollsList(activePoll);
+        refreshIconsIfNeeded(`host|${status}|${activePoll ? activePoll.id : ''}|${pollSig}`);
+        return;
+      }
+
+      // VOTER
+      const voterName = getVoterName(), vLabel = document.getElementById('voter-status-label');
+      if (!voterName) {
+        vLabel.textContent = 'Yêu cầu khai báo Họ và tên';
+        document.getElementById('voter-name-gate').classList.remove('hidden');
+        document.getElementById('voter-main-content').classList.add('hidden');
+        refreshIconsIfNeeded('voter-gate');
+        return;
+      }
+      document.getElementById('voter-name-gate').classList.add('hidden');
+      document.getElementById('voter-main-content').classList.remove('hidden');
+      document.getElementById('voter-name-display').textContent = voterName;
+      ['voter-state-idle','voter-state-voting','voter-state-voted','voter-state-ended','voter-state-summary'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      if (status !== 'voting') {
+        const c = document.getElementById('voter-options-container');
+        if (c) c.dataset.sig = '';
+      }
+      document.getElementById('voter-question-card').classList.toggle('hidden', status === 'summary');
+      const vSec = document.getElementById('voter-section-label');
+      if (activeSection) {
+        vSec.textContent = activeSection;
+        vSec.classList.remove('hidden');
+      } else {
+        vSec.classList.add('hidden');
+      }
+      document.getElementById('voter-question').textContent = questionText;
+      document.getElementById('voter-poll-counter').textContent = `Ý kiến ${activeIndex >= 0 ? activeIndex + 1 : 0} / ${polls.length}`;
+
+      let votedFlag = '0';
+      if (!activePoll || status === 'idle') { vLabel.textContent = 'Đang chờ bắt đầu'; document.getElementById('voter-state-idle').classList.remove('hidden'); }
+      else if (status === 'voting') {
+        const votedKey = getVotedKey(activePoll.id, getPollRoundVersion(activePoll));
+        if (safeGet(votedKey) === '1') {
+          votedFlag = '1';
+          vLabel.textContent = 'Đã gửi phiếu';
+          document.getElementById('voter-state-voted').classList.remove('hidden');
+        } else {
+          vLabel.textContent = 'Đang mở biểu quyết';
+          document.getElementById('voter-state-voting').classList.remove('hidden');
+          const container = document.getElementById('voter-options-container');
+          const renderSig = activePoll.id + '|r' + getPollRoundVersion(activePoll) + '|' + status + '|' + options.join('||');
+          if (container.dataset.sig !== renderSig) {
+            container.dataset.sig = renderSig;
+            const colors = ['bg-emerald-600 hover:bg-emerald-700','bg-rose-600 hover:bg-rose-700','bg-indigo-600 hover:bg-indigo-700','bg-amber-600 hover:bg-amber-700'];
+            container.innerHTML = '';
+            options.forEach((optText, i) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = `w-full py-4 px-5 rounded-2xl ${colors[i % colors.length]} text-white font-bold text-base sm:text-lg shadow-sm transition active:scale-[0.98]`;
+              btn.textContent = optText;
+              btn.onclick = () => submitVote(i);
+              container.appendChild(btn);
+            });
+          }
+        }
+      } else if (status === 'ended') {
+        vLabel.textContent = 'Đã kết thúc vòng'; document.getElementById('voter-state-ended').classList.remove('hidden');
+        const total = renderOptionBreakdown(document.getElementById('voter-options-results'), activePoll, true);
+        document.getElementById('voter-total-votes').textContent = total ?? 0;
+      } else {
+        vLabel.textContent = 'Đã kết thúc toàn bộ'; document.getElementById('voter-state-summary').classList.remove('hidden');
+        renderSummaryInto(document.getElementById('voter-summary-leaderboard'), true);
+      }
+      refreshIconsIfNeeded(`voter|${status}|${votedFlag}|${activePoll ? activePoll.id : ''}`);
+    }
+
+    const getSessionDoc = () => db.collection('live_voting_v4').doc('session');
+    const getConfigDoc = () => db.collection('live_voting_v4').doc('config');
+    const getPollsCol = () => db.collection('live_voting_v4').doc('data').collection('polls');
+    const getVotesCol = () => db.collection('live_voting_v4').doc('data').collection('votes');
+    document.getElementById('edit-question-input').addEventListener('input', (e) => { document.getElementById('edit-word-count').textContent = `${countWords(e.target.value)} từ`; });
+
+    function saveCurrentQuestion() {
+      const p = getActivePoll();
+      const t = document.getElementById('edit-question-input').value.trim();
+      const sec = (document.getElementById('edit-section-input').value || '').trim();
+      if (!p || !t) return showToast('Vui lòng nhập nội dung ý kiến.', 'error');
+      p.question = t;
+      p.section = sec;
+      saveLocalState();
+      renderUI();
+      showToast('Đã cập nhật đề mục & nội dung!', 'success');
+      if (isCloudConnected && db) getPollsCol().doc(p.id).set(p, { merge: true }).catch(() => {});
+    }
+    function setPrimaryOption(i) { const p = getActivePoll(); if (!p) return; p.primaryOptionIndex = i; saveLocalState(); renderUI(); if (isCloudConnected && db) getPollsCol().doc(p.id).update({ primaryOptionIndex: i }).catch(() => {}); }
+    function updateOptionText(i, v) { const p = getActivePoll(), t = v.trim(); if (!p || !t) return; p.options[i] = t; saveLocalState(); renderUI(); if (isCloudConnected && db) getPollsCol().doc(p.id).update({ options: p.options }).catch(() => {}); }
+    function addOptionToCurrentPoll() {
+      const p = getActivePoll();
+      const inp = document.getElementById('new-option-input');
+      const t = (inp ? inp.value : '').trim();
+      if (!p) return showToast('Bạn cần thêm hoặc chọn 1 ý kiến trước khi thêm phương án!', 'error');
+      if (!t) return showToast('Vui lòng nhập tên phương án trước khi bấm + Thêm.', 'error');
+      if (!Array.isArray(p.options)) p.options = ['Tán thành', 'Không tán thành'];
+      p.options.push(t);
+      inp.value = '';
+      saveLocalState();
+      renderUI();
+      showToast('Đã thêm phương án!', 'success');
+      if (isCloudConnected && db) getPollsCol().doc(p.id).update({ options: p.options }).catch(() => {});
+    }
+    function removeOptionFromCurrentPoll(i) {
+      const p = getActivePoll();
+      if (!p || p.options.length <= 2) return showToast('Mỗi ý kiến cần tối thiểu 2 phương án.', 'error');
+      const label = p.options[i] || `Phương án ${i + 1}`;
+      openConfirmModal(
+        'Xóa phương án?',
+        `Bạn có chắc muốn xóa phương án "${label}" không?`,
+        () => {
+          p.options.splice(i, 1);
+          if (getPrimaryOptionIndex(p) >= p.options.length) p.primaryOptionIndex = 0;
+          saveLocalState();
+          renderUI();
+          showToast('Đã xóa phương án!', 'info');
+          if (isCloudConnected && db) getPollsCol().doc(p.id).update({ options: p.options, primaryOptionIndex: p.primaryOptionIndex }).catch(() => {});
+        }
+      );
+    }
+    function bumpSessionSeq() {
+      sessionState.seq = (Number(sessionState.seq) || 0) + 1;
+      sessionState.updatedAt = Date.now();
+    }
+    function addNewPoll() {
+      const secInp = document.getElementById('new-poll-section-input');
+      const inp = document.getElementById('new-poll-input');
+      const t = (inp ? inp.value : '').trim();
+      const sec = (secInp ? secInp.value : '').trim();
+      if (!t) return showToast('Vui lòng nhập nội dung ý kiến mới.', 'error');
+      const id = 'poll-' + Date.now();
+      const np = { id, section: sec, question: t, options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: polls.length, createdAt: Date.now() };
+      if (!sessionState.pollVersions || typeof sessionState.pollVersions !== 'object') sessionState.pollVersions = {};
+      sessionState.pollVersions[id] = 1;
+      np.roundVersion = 1;
+      polls.push(np);
+      sessionState.activePollId = id;
+      sessionState.status = 'idle';
+      bumpSessionSeq();
+      inp.value = '';
+      saveLocalState();
+      renderUI();
+      showToast('Đã thêm ý kiến mới!', 'success');
+      if (isCloudConnected && db) {
+        getPollsCol().doc(id).set(np).catch(() => {});
+        getSessionDoc().set({ activePollId: id, status: 'idle', pollVersions: sessionState.pollVersions, seq: sessionState.seq, updatedAt: sessionState.updatedAt }, { merge: true }).catch(() => {});
+      }
+    }
+    function movePoll(i, d) { const t = i + d; if (t < 0 || t >= polls.length) return; [polls[i], polls[t]] = [polls[t], polls[i]]; polls.forEach((p, idx) => p.order = idx); saveLocalState(); renderUI(); if (isCloudConnected && db) polls.forEach(p => getPollsCol().doc(p.id).update({ order: p.order }).catch(() => {})); }
+    function selectPoll(id) {
+      sessionState.activePollId = id;
+      sessionState.status = 'idle';
+      bumpSessionSeq();
+      saveLocalState();
+      renderUI();
+      if (isCloudConnected && db) {
+        getSessionDoc().set({
+          activePollId: id,
+          status: 'idle',
+          seq: sessionState.seq,
+          updatedAt: sessionState.updatedAt
+        }, { merge: true }).catch(() => {});
+      }
+    }
+    const prevPoll = () => { const i = polls.findIndex(p => p.id === sessionState.activePollId); if (i > 0) selectPoll(polls[i - 1].id); };
+    const nextPoll = () => { const i = polls.findIndex(p => p.id === sessionState.activePollId); if (i >= 0 && i < polls.length - 1) selectPoll(polls[i + 1].id); };
+
+    function deletePoll(id) {
+      const target = polls.find(p => p.id === id);
+      if (!target) return;
+      openConfirmModal(
+        'Xóa ý kiến?',
+        `Bạn có chắc muốn xóa ý kiến "${target.question.slice(0, 60)}${target.question.length > 60 ? '...' : ''}" cùng toàn bộ phiếu bầu của nó không?`,
+        () => {
+          const votesToDelete = allVotes.filter(v => v.pollId === id);
+          polls = polls.filter(p => p.id !== id);
+          allVotes = allVotes.filter(v => v.pollId !== id);
+          if (sessionState.activePollId === id) {
+            sessionState.activePollId = polls.length ? polls[0].id : null;
+            sessionState.status = 'idle';
+          }
+          bumpSessionSeq();
+          saveLocalState();
+          renderUI();
+          showToast('Đã xóa ý kiến!', 'info');
+          if (isCloudConnected && db) {
+            getPollsCol().doc(id).delete().catch(() => {});
+            votesToDelete.forEach(v => { if (v && v.id) getVotesCol().doc(v.id).delete().catch(() => {}); });
+            getSessionDoc().set({ activePollId: sessionState.activePollId, status: sessionState.status, seq: sessionState.seq, updatedAt: sessionState.updatedAt }, { merge: true }).catch(() => {});
+          }
+        }
+      );
+    }
+
+    function deleteAllPolls() {
+      if (!polls.length) return showToast('Danh sách ý kiến đang trống.', 'info');
+      openConfirmModal(
+        'Xóa toàn bộ ý kiến?',
+        `Bạn có chắc muốn xóa TOÀN BỘ ${polls.length} ý kiến và tất cả phiếu bầu liên quan không?`,
+        () => {
+          const oldPolls = [...polls];
+          const oldVotes = [...allVotes];
+          polls = [];
+          allVotes = [];
+          sessionState.activePollId = null;
+          sessionState.status = 'idle';
+          sessionState.pollVersions = {};
+          bumpSessionSeq();
+          saveLocalState();
+          renderUI();
+          showToast('Đã xóa toàn bộ ý kiến!', 'info');
+          if (isCloudConnected && db) {
+            oldPolls.forEach(p => { if (p && p.id) getPollsCol().doc(p.id).delete().catch(() => {}); });
+            oldVotes.forEach(v => { if (v && v.id) getVotesCol().doc(v.id).delete().catch(() => {}); });
+            getSessionDoc().set({ activePollId: null, status: 'idle', pollVersions: {}, seq: sessionState.seq, updatedAt: sessionState.updatedAt }, { merge: true }).catch(() => {});
+          }
+        },
+        'Xóa tất cả'
+      );
+    }
+
+    function setSessionStatus(s) {
+      sessionState.status = s;
+      bumpSessionSeq();
+      saveLocalState();
+      renderUI();
+      if (isCloudConnected && db) {
+        getSessionDoc().set({
+          status: s,
+          seq: sessionState.seq,
+          updatedAt: sessionState.updatedAt
+        }, { merge: true }).catch(() => {});
+      }
+    }
+    const exitSummaryView = () => setSessionStatus('ended');
+    function executeResetVotes() {
+      closeResetModal();
+      const p = getActivePoll();
+      let votesToDelete = [];
+      if (!sessionState.pollVersions || typeof sessionState.pollVersions !== 'object') {
+        sessionState.pollVersions = {};
+      }
+      if (p) {
+        const oldVer = getPollRoundVersion(p);
+        const newVer = oldVer + 1;
+        votesToDelete = allVotes.filter(v => v && v.pollId === p.id);
+        allVotes = allVotes.filter(v => v && v.pollId !== p.id);
+        sessionState.pollVersions[p.id] = newVer;
+        safeRemove(getVotedKey(p.id, oldVer));
+        safeRemove(getVotedKey(p.id, newVer));
+      }
+      sessionState.status = 'idle';
+      bumpSessionSeq();
+      saveLocalState();
+      renderUI();
+      showToast('Đã đặt lại lượt biểu quyết của ý kiến này!', 'info');
+      if (isCloudConnected && db) {
+        votesToDelete.forEach(v => { if (v && v.id) getVotesCol().doc(v.id).delete().catch(() => {}); });
+        getSessionDoc().set({ status: 'idle', pollVersions: sessionState.pollVersions, seq: sessionState.seq, updatedAt: sessionState.updatedAt }, { merge: true }).catch(() => {});
+      }
+    }
+
+    function submitVote(optionIndex) {
+      const p = getActivePoll(), voterName = getVoterName();
+      if (!p || sessionState.status !== 'voting') return;
+      if (!voterName) { renderUI(); return showToast('Vui lòng khai báo Họ và tên trước.', 'error'); }
+      const roundVer = getPollRoundVersion(p);
+      const key = getVotedKey(p.id, roundVer);
+      if (safeGet(key) === '1') return showToast('Thiết bị này đã gửi biểu quyết.', 'info');
+      const rec = { id: 'v-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), pollId: p.id, optionIndex, optionText: getPollOptions(p)[optionIndex] || '', voterName, roundVersion: roundVer, resetVersion: Number(sessionState.resetVersion || 1), createdAt: Date.now() };
+      allVotes.push(rec); safeSet(key, '1'); saveLocalState(); renderUI(); showToast('Đã ghi nhận biểu quyết!', 'success');
+      if (isCloudConnected && db) getVotesCol().doc(rec.id).set(rec).catch(() => {});
+    }
+
+    function disconnectCloud() { unsubs.forEach(fn => { try { fn(); } catch (e) {} }); unsubs = []; isCloudConnected = false; setConnectionBadge(false); }
+    function connectFirebase(cfg) {
+      disconnectCloud();
+      if (typeof firebase === 'undefined' || !firebase.initializeApp) return;
+      try {
+        fbApp = firebase.initializeApp(cfg, 'live-voting-app-' + Date.now());
+        db = firebase.firestore(fbApp);
+        // Ép Firestore tự chuyển Long-Polling mượt hơn trên Safari iOS / iframe
+        try {
+          db.settings({ experimentalAutoDetectLongPolling: true, merge: true });
+        } catch (e) {}
+        isCloudConnected = true; setConnectionBadge(true);
+        getPollsCol().get().then(s => { if (s.empty && polls.length) { polls.forEach(p => getPollsCol().doc(p.id).set(p).catch(() => {})); getSessionDoc().set(sessionState, { merge: true }).catch(() => {}); } }).catch(() => {});
+        unsubs.push(getSessionDoc().onSnapshot({ includeMetadataChanges: false }, d => {
+          if (!d.exists) return;
+          const incoming = d.data() || {};
+          const curSeq = Number(sessionState.seq) || 0;
+          const incSeq = Number(incoming.seq) || 0;
+          if (incSeq && curSeq && incSeq < curSeq) return;
+
+          const mergedVersions = Object.assign(
+            {},
+            (sessionState && sessionState.pollVersions) || {},
+            (incoming && incoming.pollVersions) || {}
+          );
+          sessionState = Object.assign({}, sessionState, incoming, {
+            seq: Math.max(curSeq, incSeq),
+            pollVersions: mergedVersions
+          });
+          saveLocalState(false);
+          scheduleRenderUI();
+        }, () => setConnectionBadge(false)));
+        unsubs.push(getConfigDoc().onSnapshot(d => {
+          if (d.exists && d.data() && typeof d.data().adminPin === 'string' && d.data().adminPin.trim().length >= 4) {
+            safeSet(STORAGE_KEY_ADMIN_PIN, d.data().adminPin.trim());
+          }
+        }, () => {}));
+        unsubs.push(getPollsCol().onSnapshot({ includeMetadataChanges: false }, s => {
+          const arr = [];
+          s.forEach(d => arr.push(Object.assign({ id: d.id }, d.data())));
+          arr.sort((a,b)=>(a.order??a.createdAt??0)-(b.order??b.createdAt??0));
+          polls = arr;
+          if (!polls.find(p => p.id === sessionState.activePollId)) {
+            sessionState.activePollId = polls.length ? polls[0].id : null;
+          }
+          saveLocalState(false);
+          scheduleRenderUI();
+        }));
+        unsubs.push(getVotesCol().onSnapshot({ includeMetadataChanges: false }, s => {
+          const arr = [];
+          s.forEach(d => arr.push(Object.assign({ id: d.id }, d.data())));
+          allVotes = arr;
+          saveLocalState(false);
+          if (currentMode === 'host' || sessionState.status !== 'voting') {
+            scheduleRenderUI();
+          }
+        }));
+      } catch (e) { isCloudConnected = false; setConnectionBadge(false); }
+    }
+
+    // Đánh thức đồng bộ ngay khi iPhone mở khóa hoặc quay lại tab Safari
+    function forceSyncNow() {
+      if (!isCloudConnected || !db) return;
+      getSessionDoc().get({ source: 'server' }).then(d => {
+        if (!d.exists) return;
+        const incoming = d.data() || {};
+        const curSeq = Number(sessionState.seq) || 0;
+        const incSeq = Number(incoming.seq) || 0;
+        if (incSeq && curSeq && incSeq < curSeq) return;
+        const mergedVersions = Object.assign(
+          {},
+          (sessionState && sessionState.pollVersions) || {},
+          (incoming && incoming.pollVersions) || {}
+        );
+        sessionState = Object.assign({}, sessionState, incoming, {
+          seq: Math.max(curSeq, incSeq),
+          pollVersions: mergedVersions
+        });
+        saveLocalState(false);
+        scheduleRenderUI();
+      }).catch(() => {});
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') forceSyncNow();
+    });
+    window.addEventListener('pageshow', forceSyncNow);
+
+    function saveFirebaseConfig() {
+      const newPin = (document.getElementById('admin-pin-setting').value || '').trim();
+      if (newPin.length < 4) {
+        return showToast('Mã PIN phải có ít nhất 4 ký tự!', 'error');
+      }
+      safeSet(STORAGE_KEY_ADMIN_PIN, newPin);
+      if (isCloudConnected && db) {
+        getConfigDoc().set({ adminPin: newPin, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+      }
+      try {
+        const raw = document.getElementById('firebase-config-input').value.trim();
+        const p = JSON.parse(raw);
+        safeSet(STORAGE_KEY_FB_CONFIG, raw);
+        closeSyncModal();
+        connectFirebase(p);
+        getConfigDoc().set({ adminPin: newPin, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+        showToast('Đã đồng bộ mã PIN mới lên Cloud!', 'success');
+      } catch (e) {
+        showToast('JSON không hợp lệ!', 'error');
+      }
+    }
+    function switchToLocalMode() { safeSet(STORAGE_KEY_FB_CONFIG, 'LOCAL'); disconnectCloud(); closeSyncModal(); showToast('Đã chuyển sang Local.', 'info'); }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalState(); switchMode('voter'); renderQRCodes(); setConnectionBadge(false); syncFullscreenUI();
+      const saved = safeGet(STORAGE_KEY_FB_CONFIG);
+      if (saved === 'LOCAL') return;
+      try { connectFirebase(saved ? JSON.parse(saved) : DEFAULT_FIREBASE_CONFIG); } catch (e) { connectFirebase(DEFAULT_FIREBASE_CONFIG); }
+    });
+  </script>
+</body>
+</html>
