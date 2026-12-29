@@ -3,575 +3,612 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trắc Nghiệm Lịch Sử HK1</title>
+  <title>Đề cương sử HK1</title>
   <style>
     :root {
-      --bg: #f6f8fb;
-      --card: #ffffff;
-      --text: #16202a;
-      --muted: #5c6b7a;
-      --primary: #1d4ed8;
-      --primary-soft: #eff6ff;
-      --ok: #15803d;
-      --ok-bg: #f0fdf4;
-      --bad: #b91c1c;
-      --bad-bg: #fef2f2;
-      --border: #dce3ec;
+      --bg: #f4f6fa; --card: #fff; --text: #0f172a; --muted: #64748b;
+      --primary: #1d4ed8; --primary-soft: #eff6ff; --ok: #15803d; --ok-bg: #f0fdf4;
+      --bad: #b91c1c; --bad-bg: #fef2f2; --border: #dbe3ee;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-    }
-    .wrap { max-width: 920px; margin: 0 auto; }
-    .top-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    h1 { font-size: 1.15rem; margin: 0; }
-    .sub { font-size: 0.85rem; color: var(--muted); }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    button, .btn-label {
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); padding: 12px 16px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .gap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    h1 { margin: 0; font-size: 1.15rem; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    button, .btn { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 7px 12px; border-radius: 8px; font-size: 0.9rem; cursor: pointer; }
     button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    button.danger { color: var(--bad); border-color: #fecaca; background: #fff; }
+    button.danger { color: var(--bad); border-color: #fecaca; }
     button.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
-    main { padding: 20px 16px 64px; }
-    .summary {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
-      display: none;
-    }
-    .q-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .q-card.correct { border-color: #86efac; background: #fcfffd; }
-    .q-card.wrong { border-color: #fca5a5; background: #fffdfd; }
-    .q-meta { display: flex; gap: 8px; align-items: center; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
-    .badge { background: var(--primary-soft); color: var(--primary); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
-    .q-text { font-weight: 600; margin-bottom: 10px; }
-    .opt {
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 8px;
-      cursor: pointer;
-    }
-    .opt input { margin-top: 3px; }
-    .tf-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--border); }
-    .tf-row label { margin-left: 8px; cursor: pointer; }
-    input[type="text"], textarea, select {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-family: inherit;
-      font-size: 0.95rem;
-    }
-    .explain {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #f8fafc;
-      border-left: 3px solid var(--primary);
-      font-size: 0.92rem;
-    }
-    .edit-grid { display: grid; gap: 8px; margin-top: 10px; }
-    .edit-opt-row { display: flex; gap: 8px; align-items: center; }
-    .footer-actions {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      background: rgba(255,255,255,0.96);
-      border-top: 1px solid var(--border);
-      padding: 10px 16px;
-    }
-    .footer-inner { max-width: 920px; margin: 0 auto; display: flex; gap: 10px; justify-content: space-between; align-items: center; }
-    .hidden { display: none; }
+    input, textarea, select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; background: #fff; }
+    main { padding: 18px 16px 84px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .pill { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: #e2e8f0; color: #334155; font-weight: 600; }
+    .pill.live { background: #dcfce7; color: #166534; }
+    .pill.err { background: #fee2e2; color: #991b1b; }
+    .opt { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+    .opt.right { border-color: #22c55e; background: var(--ok-bg); }
+    .opt.wrong { border-color: #ef4444; background: var(--bad-bg); }
+    .explain { margin-top: 10px; padding: 10px 12px; border-radius: 8px; border-left: 4px solid var(--primary); background: #f8fafc; font-size: 0.92rem; }
+    .explain.good { background: var(--ok-bg); border-left-color: var(--ok); }
+    .explain.bad { background: var(--bad-bg); border-left-color: var(--bad); }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal { width: 100%; max-width: 440px; background: #fff; border-radius: 14px; padding: 20px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+    .nav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; margin-top: 8px; }
+    .nav-btn { padding: 6px 0; font-size: 0.82rem; border-radius: 6px; }
+    .nav-btn.cur { outline: 2px solid var(--primary); font-weight: 700; }
+    .nav-btn.ok { background: var(--ok-bg); border-color: #86efac; color: var(--ok); }
+    .nav-btn.bad { background: var(--bad-bg); border-color: #fca5a5; color: var(--bad); }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <header>
     <div class="wrap">
-      <div class="top-row">
+      <div class="row">
         <div>
-          <h1>Trắc Nghiệm Lịch Sử HK1 (3 Dạng)</h1>
-          <div class="sub" id="statusText">Đang tải...</div>
+          <h1 id="examTitle">Đề cương sử HK1</h1>
+          <div class="gap muted">
+            <span id="examMeta">Mã đề: ...</span>
+            <span id="syncPill" class="pill">Đang kết nối...</span>
+          </div>
         </div>
-        <div class="sub" id="attemptInfo"></div>
+        <div class="gap">
+          <span class="muted" id="studentBadge"></span>
+          <button onclick="openNameModal()">Đổi tên</button>
+          <button id="btnAdmin" onclick="toggleAdminAuth()">Quản trị</button>
+        </div>
       </div>
-      <div class="toolbar">
-        <button id="btnShuffleQ" class="active" onclick="toggleShuffleQ()">Đảo câu hỏi: BẬT</button>
-        <button id="btnShuffleO" class="active" onclick="toggleShuffleO()">Đảo phương án: BẬT</button>
-        <button id="btnEdit" onclick="toggleEditMode()">Chế độ chỉnh sửa</button>
-        <button onclick="addQuestion('mcq')">+ Thêm MCQ</button>
-        <button onclick="addQuestion('tf')">+ Thêm Đúng/Sai</button>
-        <button onclick="addQuestion('short')">+ Thêm Trả lời ngắn</button>
-        <button onclick="exportJSON()">Xuất JSON</button>
-        <label class="btn-label">Nhập JSON <input type="file" accept=".json" hidden onchange="importJSON(event)" /></label>
-        <button class="danger" onclick="resetBankDefault()">Khôi phục đề gốc</button>
+
+      <div class="row" style="margin-top:10px;">
+        <div class="gap">
+          <button id="btnMode" class="active" onclick="toggleExamMode()">Chế độ: Từng câu (chấm ngay)</button>
+          <button id="btnShufQ" class="active" onclick="toggleShuffle('q')">Đảo câu: BẬT</button>
+          <button id="btnShufO" class="active" onclick="toggleShuffle('o')">Đảo PA: BẬT</button>
+        </div>
+        <div class="gap">
+          <button onclick="openHistoryModal()">Lịch sử làm bài</button>
+          <button onclick="copyShareLink()">Copy link chia sẻ</button>
+        </div>
+      </div>
+
+      <div id="adminPanel" class="card hidden" style="margin-top:10px;background:#f8fbff;border-style:dashed;">
+        <div class="row" style="margin-bottom:8px;">
+          <strong>Bảng quản trị đề &amp; thống kê</strong>
+          <div class="gap">
+            <button id="tabEdit" class="active" onclick="switchAdminTab('edit')">Soạn đề &amp; Tải file</button>
+            <button id="tabStats" onclick="switchAdminTab('stats')">Thống kê học sinh</button>
+            <button onclick="lockAdmin()">Khóa</button>
+          </div>
+        </div>
+
+        <div id="adminEditTab">
+          <div class="gap" style="margin-bottom:8px;">
+            <input id="dbUrlInput" placeholder="Firebase Realtime DB URL" style="flex:1;min-width:260px;" />
+            <button class="primary" onclick="saveDbUrl()">Lưu DB &amp; Đồng bộ</button>
+          </div>
+          <div class="gap" style="margin-bottom:8px;">
+            <input id="titleInput" placeholder="Tiêu đề bài làm..." style="flex:1;min-width:220px;" onchange="updateTitle(this.value)" />
+            <input id="newPinInput" type="password" placeholder="Mật khẩu quản trị mới..." style="width:200px;" />
+            <button onclick="changeAdminPin()">Đổi mật khẩu</button>
+          </div>
+          <div class="gap" style="margin-bottom:8px;">
+            <label class="btn">Tải file đề cương (.json / .txt / .md) <input type="file" accept=".json,.txt,.md" hidden onchange="uploadExamFile(event)" /></label>
+            <button onclick="createNewExamFromBlank()">Tạo đề mới + Link riêng</button>
+            <button onclick="addQuestion()">+ Thêm câu hỏi</button>
+            <button onclick="exportExamJSON()">Xuất JSON</button>
+          </div>
+          <div id="editorList"></div>
+        </div>
+
+        <div id="adminStatsTab" class="hidden">
+          <div id="statsSummary" class="muted" style="margin-bottom:8px;"></div>
+          <div id="statsTables"></div>
+        </div>
       </div>
     </div>
   </header>
 
   <main>
     <div class="wrap">
-      <div id="summaryBox" class="summary"></div>
-      <div id="quizContainer"></div>
+      <div id="summaryCard" class="card hidden"></div>
+      <div id="quizArea"></div>
+      <div id="navCard" class="card">
+        <div class="row">
+          <strong>Điều hướng câu hỏi</strong>
+          <div class="gap">
+            <button id="btnPrev" onclick="moveStep(-1)">← Trước</button>
+            <button id="btnNext" onclick="moveStep(1)">Tiếp →</button>
+            <button onclick="restartAttempt()">Làm lại</button>
+            <button class="primary" onclick="submitAttempt()">Nộp bài &amp; Tổng kết</button>
+          </div>
+        </div>
+        <div id="navGrid" class="nav-grid"></div>
+      </div>
     </div>
   </main>
 
-  <div class="footer-actions">
-    <div class="footer-inner">
-      <div class="sub" id="progressText">Đã trả lời: 0</div>
-      <div style="display:flex; gap:8px;">
-        <button onclick="restartQuiz()">Làm lại</button>
-        <button class="primary" onclick="gradeQuiz()">Nộp bài &amp; chấm điểm</button>
+  <div id="nameModal" class="modal-bg hidden">
+    <div class="modal">
+      <h3 style="margin-top:0;">Nhập họ tên trước khi làm bài</h3>
+      <input id="studentNameInput" placeholder="Ví dụ: Nguyễn Quốc Bảo - 12T1" />
+      <div class="gap" style="margin-top:12px;justify-content:flex-end;">
+        <button class="primary" onclick="confirmStudentName()">Bắt đầu làm bài</button>
       </div>
     </div>
   </div>
 
+  <div id="historyModal" class="modal-bg hidden">
+    <div class="modal" style="max-width:680px;max-height:85vh;overflow:auto;">
+      <div class="row"><h3 style="margin:0;">Lịch sử các lần làm bài</h3><button onclick="closeModal('historyModal')">Đóng</button></div>
+      <div id="historyContent" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_KEY = "ls_hk1_bank_v1";
-    const ATTEMPT_KEY = "ls_hk1_attempts_v1";
+    const DEFAULT_FIREBASE_DB_URL = "https://de-cuong-ls-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const DEFAULT_PIN = "12T1-SU";
+    const DB_URL_KEY = "quiz_multi_db_url_v2";
+    const NAME_KEY = "quiz_multi_student_name_v2";
 
-    const DEFAULT_BANK = [
-      { id: 1, type: "mcq", q: "Câu 1. Quốc gia nào sau đây là thành viên tham gia sáng lập tổ chức ASEAN?", options: ["Thái Lan", "Ấn Độ", "Trung Quốc", "Việt Nam"], answer: 0, explain: "Chưa có đáp án/giải thích trong file gốc — hãy bật Chế độ chỉnh sửa để cập nhật." },
-      { id: 2, type: "mcq", q: "Câu 2. Sau chiến tranh thế giới thứ hai, cơ hội thuận lợi để nhân dân các nước Đông Nam Á đấu tranh giành độc lập là:", options: ["Nhật Bản đầu hàng Đồng minh không điều kiện.", "Chiến tranh thế giới thứ hai kết thúc.", "Quân Đồng minh chiếm đóng Nhật Bản.", "Liên Xô giúp đỡ các nước Đông Nam Á."], answer: 0, explain: "" },
-      { id: 3, type: "mcq", q: "Câu 3. Năm 1945, những quốc gia ở Đông Nam Á tuyên bố độc lập là:", options: ["Campuchia, Malaysia, Brunây.", "Inđônêxia, Việt Nam, Malaysia.", "Inđônêxia, Việt Nam, Lào.", "Miến Điện, Việt Nam, Philippin."], answer: 0, explain: "" },
-      { id: 4, type: "mcq", q: "Câu 4. Đâu là mục tiêu của tổ chức ASEAN?", options: ["Duy trì hòa bình an ninh thế giới và khu vực trên toàn cầu", "Phát triển kinh tế văn hóa thông qua sự hợp tác giữa các nước thành viên", "Giải quyết tranh chấp quốc tế bằng biện pháp hòa bình", "Chung sống hòa bình và sự nhất trí của năm nước lớn"], answer: 0, explain: "" },
-      { id: 5, type: "mcq", q: "Câu 5. Hiệp ước Bali (2/1976) không đề cập đến nguyên tắc nào trong quan hệ giữa các nước ASEAN?", options: ["Chung sống hòa bình và sự nhất trí của 5 nước lớn.", "Tôn trọng độc lập, chủ quyền và toàn vẹn lãnh thổ giữa các nước.", "Không sử dụng vũ lực hoặc đe dọa bằng vũ lực đối với nhau.", "Giải quyết các tranh chấp bằng biện pháp hòa bình."], answer: 0, explain: "" },
-      { id: 6, type: "mcq", q: "Câu 6. Tổ chức ASEAN được thành lập nhằm:", options: ["Xóa bỏ nghèo nàn, lạc hậu, xây dựng nền kinh tế tự chủ.", "Duy trì hòa bình và ổn định khu vực.", "Chống lại sự xâm lược của Mĩ.", "Giải quyết tranh chấp bằng biện pháp hòa bình."], answer: 0, explain: "" },
-      { id: 7, type: "mcq", q: "Câu 7. Đặc điểm của chiến lược kinh tế hướng nội của nhóm 5 nước sáng lập ASEAN:", options: ["Lấy sản xuất hàng tiêu dùng trong nước làm chỗ dựa để phát triển sản xuất.", "Lấy xuất khẩu làm chủ đạo, phát triển ngoại thương.", "Đẩy mạnh công nghiệp hóa, hiện đại hóa đất nước.", "Hạn chế là phụ thuộc vào vốn và thị trường bên ngoài."], answer: 0, explain: "" },
-      { id: 8, type: "mcq", q: "Câu 8. Hãy cho biết cơ hội tốt nhất của Việt Nam khi gia nhập ASEAN:", options: ["Giao lưu và hợp tác về mọi mặt: kinh tế, giáo dục, văn hóa.", "Thu hẹp khoảng cách phát triển với các nước trong khu vực.", "Có điều kiện tiếp thu những tiến bộ khoa học – kĩ thuật tiên tiến.", "Có điều kiện tiếp thu, học hỏi trình độ các nước trong khu vực."], answer: 0, explain: "" },
-      { id: 9, type: "mcq", q: "Câu 9. Việt Nam khi gia nhập tổ chức ASEAN văn hóa truyền thống của dân tộc đứng trước nguy cơ thách thức:", options: ["Việt Nam sẽ có nguy cơ tụt hậu so với các nước trong khu vực.", "Sự cạnh tranh quyết liệt giữa các nước trong khu vực.", "Đánh mất bản sắc và truyền thống văn hóa của dân tộc hòa nhập dễ hòa tan.", "Truyền thống văn hóa của dân tộc Việt Nam bị mai một."], answer: 0, explain: "" },
-      { id: 10, type: "mcq", q: "Câu 10. Năm 2015, cùng với việc thành lập Cộng đồng ASEAN, các nhà lãnh đạo ASEAN đã thông qua văn kiện nào sau đây?", options: ["Tầm nhìn Cộng đồng ASEAN 2025.", "Tầm nhìn Cộng đồng ASEAN sau năm 2025.", "Tầm nhìn ASEAN 2020.", "Hiến chương ASEAN."], answer: 0, explain: "" },
-      { id: 11, type: "mcq", q: "Câu 11. Đâu không phải là một trong những trụ cột của Cộng đồng ASEAN?", options: ["Cộng đồng Chính trị - An ninh.", "Cộng đồng Văn hóa - Xã hội.", "Cộng đồng An ninh - Quốc phòng.", "Cộng đồng Kinh tế."], answer: 0, explain: "" },
-      { id: 12, type: "mcq", q: "Câu 12. Hợp tác kinh tế giữa các nước ASEAN tăng lên nhanh chóng từ khi:", options: ["Cộng đồng kinh tế ASEAN được thành lập.", "Hội nghị cấp cao ASEAN lần thứ 10 (2004).", "Tuyên bố chung Cua-la Lăm-pơ (tại Malaxia).", "Hội nghị cấp cao của ba nước Đông Dương."], answer: 0, explain: "" },
-      { id: 13, type: "mcq", q: "Câu 13. Một trong những thách thức mà Cộng đồng ASEAN phải đối mặt trong quá trình xây dựng và phát triển là:", options: ["sự đa dạng về chế độ chính trị.", "gặp những khó khăn về địa lý.", "một số quốc gia không có biển.", "khí hậu ngày càng khắc nghiệt."], answer: 0, explain: "" },
-      { id: 14, type: "mcq", q: "Câu 14. Một trong những thách thức về kinh tế mà Cộng đồng ASEAN phải đối mặt trong quá trình xây dựng và phát triển là:", options: ["sự đa dạng về chế độ chính trị.", "sự xung đột lãnh thổ, biên giới.", "chênh lệch trình độ phát triển.", "những vấn đề lịch sử sâu xa."], answer: 0, explain: "" },
-      { id: 15, type: "mcq", q: "Câu 15. Văn kiện nào sau đây thể hiện ý tưởng xây dựng cộng đồng ASEAN?", options: ["Tuyên bố Bali năm 1976.", "Tầm nhìn ASEAN năm 2025.", "Hiệp ước Bali 1976.", "Tầm nhìn ASEAN 2020."], answer: 0, explain: "" },
-      { id: 16, type: "mcq", q: "Câu 16. Vấn đề Biển Đông có tác động như thế nào đến sự hợp tác và phát triển của Cộng đồng ASEAN?", options: ["Thách thức lớn đối với sự phát triển của Cộng đồng ASEAN.", "Cần tập hợp sự đoàn kết của các nước ASEAN để giải quyết.", "Giúp các nước Đông Nam Á trở thành một khối thống nhất.", "Xóa bỏ những mâu thuẫn để cùng nhau hợp tác và phát triển."], answer: 0, explain: "" },
-      { id: 17, type: "mcq", q: "Câu 17. Một trong những khó khăn mà các nước Đông Nam Á phải đương đầu khi quyết định xây dựng Cộng đồng chính trị - an ninh (APSC) là:", options: ["các quốc gia thành viên ASEAN từ chối tham gia.", "gây mối nghi ngờ cho các cường quốc láng giềng.", "ảnh hưởng đến chủ quyền của quốc gia, dân tộc.", "tạo ra nguy cơ đánh mất bản sắc văn hóa dân tộc."], answer: 0, explain: "" },
-      { id: 18, type: "mcq", q: "Câu 18. Tính chất của Cộng đồng Chính trị - An ninh ASEAN (APSC) là:", options: ["phi quân sự.", "phi hạt nhân.", "phòng thủ chung.", "liên minh quân sự."], answer: 0, explain: "" },
-      { id: 19, type: "mcq", q: "Câu 19. Nguyên tắc hoạt động quan trọng nhất của Cộng đồng chính trị - an ninh (APSC) là:", options: ["tôn trọng quyền con người.", "tuân thủ luật pháp quốc tế.", "thực hiện tự do, dân chủ.", "đảm bảo hòa bình, an ninh."], answer: 0, explain: "" },
-      { id: 20, type: "mcq", q: "Câu 20. Thắng lợi nào của nhân dân Việt Nam đã góp phần xóa bỏ chủ nghĩa phát xít trên thế giới?", options: ["Cách mạng tháng Tám 1945.", "Hiệp định Giơ-ne-vơ được ký.", "Hiệp định Pa-ris được ký kết.", "Chính quyền Xô viết thành lập."], answer: 0, explain: "" },
-      { id: 21, type: "mcq", q: "Câu 21. Nguyên nhân nào sau đây là nhân tố quyết định dẫn tới thắng lợi của Tổng khởi nghĩa tháng Tám (1945)?", options: ["Sự lãnh đạo sáng suốt của Đảng.", "Tinh thần đoàn kết quốc tế vô sản.", "Nhật đầu hàng quân Đồng minh.", "Thắng lợi của Hồng quân Liên Xô."], answer: 0, explain: "" },
-      { id: 22, type: "mcq", q: "Câu 22. Một trong những nội dung thể hiện vai trò của Mặt trận Việt Minh đối với thắng lợi của Tổng khởi nghĩa tháng Tám (1945) là:", options: ["lực lượng quyết định.", "lực lượng xung kích.", "đoàn kết toàn dân tộc.", "chính đảng lãnh đạo."], answer: 0, explain: "" },
-      { id: 23, type: "mcq", q: "Câu 23. Lực lượng nào sau đây đóng vai trò quyết định đến thắng lợi của Cách mạng tháng Tám (1945)?", options: ["Vũ trang.", "Chính trị.", "Trí thức.", "Nông dân."], answer: 0, explain: "" },
-      { id: 24, type: "mcq", q: "Câu 24. Lực lượng nào sau đây đóng vai trò xung kích, hỗ trợ cho lực lượng chính trị trong Cách mạng tháng Tám (1945) là:", options: ["Vũ trang.", "Công nhân.", "Trí thức.", "Nông dân."], answer: 0, explain: "" },
-      { id: 25, type: "mcq", q: "Câu 25. Giai cấp đông đảo hăng hái nhất tham gia cuộc Cách mạng tháng Tám (1945) là:", options: ["Tư sản.", "Địa chủ.", "Trí thức.", "Nông dân."], answer: 0, explain: "" },
-      { id: 26, type: "mcq", q: "Câu 26. Trong cuộc Cách mạng tháng Tám (1945) nhân dân Việt Nam đã giành lại chính quyền từ trong tay kẻ thù nào?", options: ["Nhật.", "Anh.", "Pháp.", "Mỹ."], answer: 0, explain: "" },
-      { id: 27, type: "mcq", q: "Câu 27. Thắng lợi của nhân dân Việt Nam trong Cách mạng tháng Tám đã có tác động như thế nào đến phong trào cách mạng thế giới?", options: ["Làm thất bại chiến lược toàn cầu của Mỹ.", "Cổ vũ phong trào cách mạng trên thế giới.", "Góp phần cho sự ra đời của hơn 100 nước.", "Xây dựng vững chắc thành trì cách mạng."], answer: 0, explain: "" },
-      { id: 28, type: "mcq", q: "Câu 28. Vì sao việc giành được chính quyền ở Hà Nội, Huế, Sài Gòn có tác động quan trọng đến thắng lợi của Cách mạng tháng Tám (1945)?", options: ["Đây là nơi đặt cơ quan đầu não của địch.", "Những tỉnh này giàu có, nhiều tài nguyên.", "Lực lượng địch ở đây bố trí mỏng và yếu.", "Đã tiêu diệt hết lực lượng của quân Nhật."], answer: 0, explain: "" },
-      { id: 29, type: "mcq", q: "Câu 29. Một trong những điểm giống nhau giữa Cách mạng tháng Tám (1945) ở Việt Nam và Cách mạng tháng Mười Nga (1917) là gì?", options: ["Đưa nhân dân lao động làm chủ đất nước.", "Đã góp phần đánh bại chủ nghĩa phát xít.", "Đã mở ra thời kỳ hiện đại trong lịch sử.", "Làm xoay chuyển lớn cục diện thế giới."], answer: 0, explain: "" },
-      { id: 30, type: "mcq", q: "Câu 30. Một trong những nội dung của phương hướng tiến công chiến lược trong Đông - Xuân 1953 - 1954 buộc Pháp phải:", options: ["tập trung lực lượng.", "phân tán lực lượng.", "chiếm đất giành dân.", "đánh nhanh rút gọn."], answer: 0, explain: "" },
-      { id: 31, type: "mcq", q: "Câu 31. Tháng 11-1953, khi phát hiện bộ đội Việt Nam tiến lên Tây Bắc, Nava đã điều quân chiếm giữ:", options: ["Bắc Tây Nguyên.", "Đông Nam Bộ.", "Điện Biên Phủ.", "Tây Trường Sơn."], answer: 0, explain: "" },
-      { id: 32, type: "mcq", q: "Câu 32. Một trong những mục tiêu của Việt Nam khi mở chiến dịch Điện Biên Phủ (1954) là:", options: ["tiêu diệt sinh lực địch.", "kết thúc chiến tranh.", "mở rộng căn cứ địa.", "liên lạc với bên ngoài."], answer: 0, explain: "" },
-      { id: 33, type: "mcq", q: "Câu 33. Sau Đại hội đại biểu lần thứ II (2-1951), Đảng Cộng sản Đông Dương có tên:", options: ["Đảng Lao động Việt Nam.", "Việt Nam quốc dân đảng.", "An Nam Cộng sản đảng.", "Đông Dương Cộng sản đảng."], answer: 0, explain: "" },
-      { id: 34, type: "mcq", q: "Câu 34. Một trong những nguyên nhân chủ quan dẫn đến thắng lợi của cuộc kháng chiến chống Pháp (1945 - 1954) là:", options: ["sự lãnh đạo đúng đắn của Đảng.", "viện trợ to lớn của Trung Quốc.", "ba nước Đông Dương đoàn kết.", "phong trào phản đối chiến tranh."], answer: 0, explain: "" },
-      { id: 35, type: "mcq", q: "Câu 35. Một trong những nguyên nhân bùng nổ của cuộc kháng chiến toàn quốc chống thực dân Pháp (12-1946) là do:", options: ["Pháp bội ước, buộc Việt Nam đầu hàng.", "nhân dân Việt Nam quyết tâm chiến đấu.", "Việt Nam có được giúp đỡ của Liên Xô.", "Pháp không chấp nhận ký hiệp định mới."], answer: 0, explain: "" },
-      { id: 36, type: "mcq", q: "Câu 36. Một trong những cơ sở để Đảng Cộng sản Đông Dương đề ra đường lối kháng chiến toàn dân là do:", options: ["Pháp đã suy yếu, tổn thất.", "truyền thống của dân tộc.", "Mỹ đã hỗ trợ cho Pháp.", "tình hình thế giới yêu cầu."], answer: 0, explain: "" },
-      { id: 37, type: "mcq", q: "Câu 37. Thắng lợi nào của quân và dân Việt Nam đã đánh bại chiến thuật đánh nhanh thắng nhanh của Pháp, buộc chúng phải chuyển sang đánh lâu dài?", options: ["Tầm Vu (1948).", "Biên Giới (1950).", "Việt Bắc (1947).", "Hòa Bình (1951)."], answer: 0, explain: "" },
-      { id: 38, type: "mcq", q: "Câu 38. Quân dân Việt Nam đã giành quyền chủ động trên chiến trường chính Bắc Bộ sau thắng lợi của chiến dịch nào sau đây?", options: ["Tầm Vu (1948).", "Biên Giới (1950).", "Việt Bắc (1947).", "Hòa Bình (1951)."], answer: 0, explain: "" },
-      { id: 39, type: "mcq", q: "Câu 39. Pháp đề ra kế hoạch Nava (1953) với mục đích chính là:", options: ["kết thúc chiến tranh trong danh dự.", "đưa được tù binh Pháp trở về nước.", "tiêu diệt hoàn toàn bộ đội Việt Nam.", "thành lập Liên bang Đông Dương."], answer: 0, explain: "" },
-      { id: 40, type: "mcq", q: "Câu 40. Một trong những mục đích của Pháp khi đưa quân tấn công lên Việt Bắc (1947) là:", options: ["kết thúc chiến tranh trong danh dự.", "đưa được tù binh Pháp trở về nước.", "tiêu diệt cơ quan đầu não kháng chiến.", "thành lập Liên bang Đông Dương."], answer: 0, explain: "" },
-      { id: 41, type: "mcq", q: "Câu 41. Tập đoàn cứ điểm Điện Biên Phủ có hạn chế nào sau đây?", options: ["Chỉ có thể tiếp tế bằng đường không.", "Quá đông quân trên một địa bàn nhỏ.", "Các cứ điểm không bố trí vững chắc.", "Hỏa lực chi viện của Pháp rất yếu."], answer: 0, explain: "" },
-      { id: 42, type: "mcq", q: "Câu 42. Vì sao các tướng lĩnh Pháp, Mỹ nói “Điện Biên Phủ là bất khả xâm phạm”?", options: ["Đây là một căn cứ quân sự lớn nhất ở châu Á.", "Có lực lượng đặc nhiệm Mỹ đóng chốt, chi viện.", "Quân đông, vũ khí hiện đại, cứ điểm kiên cố.", "Mỹ sẵn sàng dùng bom nguyên tử hỗ trợ Pháp."], answer: 0, explain: "" },
-      { id: 43, type: "mcq", q: "Câu 43. Hai nhiệm vụ chiến lược của cách mạng Việt Nam giai đoạn 1945 - 1954 là:", options: ["kháng chiến và kiến quốc.", "kháng chiến và lao động.", "chiến đấu và sản xuất.", "kháng chiến và cải cách."], answer: 0, explain: "" },
-      { id: 44, type: "mcq", q: "Câu 44. Âm mưu chính của Pháp - Mỹ khi xây dựng tập đoàn cứ điểm Điện Biên Phủ là nhằm:", options: ["thu hút và tiêu diệt bộ đội chủ lực Việt Nam.", "bảo vệ vùng Tây Bắc, khóa chặt biên giới.", "giành lại thế chủ động trên chiến trường.", "ngăn chặn sự liên lạc giữa Việt Nam và Lào."], answer: 0, explain: "" },
-      { id: 45, type: "mcq", q: "Câu 45. Một trong những điểm chung của kế hoạch Rơ-ve (1949), kế hoạch Đờ Lát Đơ Tát-xi-nhi (1950) và kế hoạch Nava (1953) là đều nhằm:", options: ["khóa chặt biên giới Việt - Trung.", "kết thúc cuộc chiến tranh xâm lược.", "thành lập chính phủ tay sai bù nhìn.", "giành thế chủ động trên chiến trường."], answer: 0, explain: "" },
-      { id: 46, type: "mcq", q: "Câu 46. Một trong những điểm tương đồng về mục tiêu mở các chiến dịch trong kháng chiến chống Pháp (1945 - 1954) của quân và dân Việt Nam là:", options: ["củng cố căn cứ địa Việt Bắc.", "tiêu diệt bộ phận sinh lực địch.", "giải phóng Tây Bắc, Trung Lào.", "để đánh bại kế hoạch bình định."], answer: 0, explain: "" },
-      { id: 47, type: "mcq", q: "Câu 47. Một trong những điểm mới trong Đại hội đại biểu lần thứ II của Đảng Cộng sản Đông Dương (2 - 1951) là:", options: ["đã nghe và thông qua Báo cáo chính trị.", "xác định nhiệm vụ cách mạng từng miền.", "đã đưa Đảng ra hoạt động công khai.", "tổng kết kinh nghiệm đấu tranh của Đảng."], answer: 0, explain: "" },
-      { id: 48, type: "mcq", q: "Câu 48. Đâu là bài học kinh nghiệm trong cuộc kháng chiến chống Pháp (1945 - 1954) được tiếp tục vận dụng trong kháng chiến chống Mỹ cứu nước (1954 - 1975)?", options: ["Kết hợp sức mạnh dân tộc với sức mạnh thời đại.", "Kiên trì nguyên tắc “Dĩ bất biến ứng vạn biến”.", "Thực hiện cùng lúc nhiều nhiệm vụ chiến lược.", "Tham gia khối liên minh quân sự của Liên Xô."], answer: 0, explain: "" },
-      { id: 49, type: "mcq", q: "Câu 49. Bài học kinh nghiệm nào sau đây được rút ra từ cuộc kháng chiến chống Pháp (1945 - 1954) vẫn còn nguyên giá trị đến ngày nay?", options: ["Phát huy tinh thần yêu nước của nhân dân.", "Xây dựng nhiều tập đoàn quân chiến đấu.", "Thực hiện cùng lúc bốn nhiệm vụ chiến lược.", "Tham gia khối liên minh quân sự của Liên Xô."], answer: 0, explain: "" },
-      { id: 50, type: "mcq", q: "Câu 50. Sau thất bại của chiến lược chiến tranh cục bộ (1965 - 1968), Mỹ đã làm gì để tiếp tục thực hiện âm mưu biến miền Nam thành căn cứ quân sự, thuộc địa kiểu mới?", options: ["Gây cuộc chiến tranh phá hoại miền Bắc lần ba.", "Tuyên bố “Mỹ hóa trở lại” chiến tranh xâm lược.", "Thực hiện chiến lược Việt Nam hóa chiến tranh.", "Thực hiện chiến lược chiến tranh đặc biệt mới."], answer: 0, explain: "" },
-      { id: 51, type: "mcq", q: "Câu 51. Sau năm 1954, nguyên nhân nào sau đây khiến cho cách mạng miền Nam tổn thất nặng nề?", options: ["Miền Bắc đã không chi viện về vũ khí.", "Mỹ - Diệm khủng bố, đàn áp cách mạng.", "Sự chống phá của các thế lực bên ngoài.", "Trung Quốc, Liên Xô cô lập cách mạng."], answer: 0, explain: "" },
-      { id: 52, type: "mcq", q: "Câu 52. Thực chất của các “ấp chiến lược” mà Mỹ và tay sai lập ra ở miền Nam là:", options: ["chiến thuật mới của Mỹ.", "trại tập trung trá hình.", "vùng căn cứ biệt kích.", "hậu phương kháng chiến."], answer: 0, explain: "" },
-      { id: 53, type: "mcq", q: "Câu 53. Thắng lợi nào của quân dân miền Nam đã đánh bại chiến thuật “trực thăng vận, thiết xa vận” của Mỹ và tay sai?", options: ["Bình Giã.", "Đông Khê.", "Cao Bằng.", "Phước Long."], answer: 0, explain: "" },
-      { id: 54, type: "mcq", q: "Câu 54. Thắng lợi nào sau đây chứng tỏ khả năng đánh bại chiến tranh cục bộ (1965-1968) của quân và dân miền Nam?", options: ["Đồng Xoài.", "Vạn Tường.", "Trung Lào.", "Bình Giã."], answer: 0, explain: "" },
-      { id: 55, type: "mcq", q: "Câu 55. Sau thất bại trong cuộc Tiến công chiến lược năm 1972 của quân dân miền Nam, Mỹ phải tuyên bố “Mỹ hóa trở lại” chiến tranh có nghĩa là:", options: ["chống phá kế hoạch lập Liên bang Đông Dương.", "đã thể hiện quyết tâm đánh bại quân giải phóng.", "sẽ sử dụng quân đội Sài Gòn như lực lượng chính.", "thừa nhận sự thất bại của Việt Nam hóa chiến tranh."], answer: 0, explain: "" },
-      { id: 56, type: "mcq", q: "Câu 56. Thắng lợi nào của quân và dân Việt Nam đã buộc Mỹ phải đến đàm phán tại hội nghị Pa-ris?", options: ["Mậu Thân.", "Vạn Tường.", "Núi Thành.", "Phước Long."], answer: 0, explain: "" },
-      { id: 57, type: "mcq", q: "Câu 57. Một trong những âm mưu của Mỹ khi sử dụng B52 đánh phá Hà Nội và các thành phố lớn ở Việt Nam từ 18-12-1972 đến 29-12-1972 là:", options: ["buộc ký Hiệp định Pa-ris theo hướng có lợi cho Mỹ.", "đem được tất cả các phi công bị bắt trở về nước Mỹ.", "chi viện và cứu nguy cho mặt trận B3-Tây Nguyên.", "khống chế, hủy diệt đường Hồ Chí Minh trên biển."], answer: 0, explain: "" },
-      { id: 58, type: "mcq", q: "Câu 58. Thắng lợi nào sau đây của quân và dân miền Nam là cơ sở để Đảng Lao động Việt Nam đề ra chủ trương giải phóng miền Nam?", options: ["Mậu Thân.", "Vạn Tường.", "Núi Thành.", "Phước Long."], answer: 0, explain: "" },
-      { id: 59, type: "mcq", q: "Câu 59. Mỹ giữ lại hai vạn cố vấn ở miền Nam, tăng cường viện trợ cho chính quyền Sài Gòn, thực chất của các hành động này là:", options: ["tiếp tục Việt Nam hóa chiến tranh.", "đã góp phần xây dựng miền Nam.", "thừa nhận sự thất bại ở Việt Nam.", "từ bỏ chiến tranh ở Đông Dương."], answer: 0, explain: "" },
-      { id: 60, type: "mcq", q: "Câu 60. Thủ đoạn mới được Mỹ sử dụng trong chiến lược Việt Nam hóa chiến tranh (1969-1973) là:", options: ["trực thăng vận và thiết xa vận.", "tiến hành thỏa hiệp với Liên Xô.", "xây dựng nhiều “ấp chiến lược”.", "đã đưa quân Mỹ vào chiến đấu."], answer: 0, explain: "" },
-      { id: 61, type: "mcq", q: "Câu 61. Một trong những âm mưu của Mỹ khi tiến hành chiến tranh phá hoại miền Bắc lần thứ nhất từ 1965-1968 là:", options: ["buộc quân dân miền Bắc đầu hàng không điều kiện.", "khống chế, hủy diệt đường Hồ Chí Minh trên biển.", "phá hoại tiềm lực kinh tế, quốc phòng của miền Bắc.", "buộc Việt Nam ký hiệp định theo hướng có lợi cho Mỹ."], answer: 0, explain: "" },
-      { id: 62, type: "mcq", q: "Câu 62. Một trong những âm mưu của Mỹ khi tiến hành chiến tranh phá hoại miền Bắc lần thứ hai (1972) là:", options: ["buộc quân dân Việt Nam đầu hàng không điều kiện.", "khống chế và hủy diệt đường Hồ Chí Minh trên bộ.", "cứu nguy cho quân đội Sài Gòn đang sắp bị tiêu diệt.", "buộc Việt Nam ký hiệp định theo hướng có lợi cho Mỹ."], answer: 0, explain: "" },
-      { id: 63, type: "mcq", q: "Câu 63. Một trong những nguyên nhân thúc đẩy quân dân miền Nam phải tập trung lực lượng binh khí kỹ thuật để giải phóng miền Nam trước mùa mưa năm 1975 là:", options: ["Trung Quốc đã ép phải đánh nhanh.", "nhằm tận dụng thời cơ chiến lược mới.", "lo ngại Mỹ về việc sẽ can thiệp trở lại.", "nhận được viện trợ to lớn từ Liên Xô."], answer: 0, explain: "" },
-      { id: 64, type: "mcq", q: "Câu 64. Một trong những điểm tương đồng của chiến thắng Điện Biên Phủ (1954) và “Điện Biên Phủ trên không” (1972) về tác động đến mặt trận ngoại giao là:", options: ["góp phần quyết định thắng lợi trên bàn đàm phán.", "buộc kẻ thù phải thừa nhận xâm lược và rút quân.", "giành ưu thế ngoại giao cho phe xã hội chủ nghĩa.", "buộc Mỹ rút hết quân xâm lược và tay sai về nước."], answer: 0, explain: "" },
-      { id: 65, type: "mcq", q: "Câu 65. Một trong những điểm giống nhau của chiến lược Việt Nam hóa chiến tranh (1969-1973) và chiến lược chiến tranh cục bộ (1965-1968) mà Mỹ đã thực hiện ở miền Nam là:", options: ["lực lượng chiến đấu chủ yếu.", "phạm vi thực hiện chiến tranh.", "mục đích tiến hành chiến tranh.", "thủ đoạn mới được thực hiện."], answer: 0, explain: "" },
-      { id: 66, type: "mcq", q: "Câu 66. Một trong những điểm tương đồng về mục đích của Mỹ khi tiến hành hai cuộc chiến tranh phá hoại miền Bắc từ 1965 - 1968 và 1972 là:", options: ["buộc quân dân Việt Nam đầu hàng không điều kiện.", "khống chế, hủy diệt đường Hồ Chí Minh trên biển.", "phá hoại tiềm lực kinh tế, quốc phòng của miền Bắc.", "buộc Việt Nam ký hiệp định theo hướng có lợi cho Mỹ."], answer: 0, explain: "" },
-      { id: 67, type: "mcq", q: "Câu 67. Một trong những điểm giống nhau của chiến dịch Điện Biên Phủ (1954) và chiến dịch Hồ Chí Minh (1975) là:", options: ["huy động tối đa lực lượng.", "phương châm chiến dịch.", "phương thức để chiến đấu.", "sự phối hợp của không quân."], answer: 0, explain: "" },
-      { id: 68, type: "mcq", q: "Câu 68. Bài học kinh nghiệm nào sau đây được rút ra trong cuộc kháng chiến chống Mỹ cứu nước (1954-1975) vẫn còn nguyên giá trị đối với hôm nay?", options: ["kiên quyết sử dụng bạo lực giải quyết tranh chấp.", "kiên trì sự lãnh đạo của Đảng Cộng sản Việt Nam.", "thực hiện cùng lúc nhiều nhiệm vụ cách mạng mới.", "tranh thủ tối đa sự viện trợ từ các nước đồng minh."], answer: 0, explain: "" },
-      { id: 69, type: "mcq", q: "Câu 69. Bài học kinh nghiệm nào sau đây được rút ra trong cuộc kháng chiến chống Mỹ cứu nước (1954-1975) vẫn còn nguyên giá trị đối với hôm nay?", options: ["thực hiện thế trận chiến tranh nhân dân.", "xây dựng liên minh quân sự với Ấn Độ.", "gia nhập vào các khối liên minh quân sự.", "liên kết chặt chẽ với các nước Đông Âu."], answer: 0, explain: "" },
-      { id: 70, type: "mcq", q: "Câu 70. Nghị quyết 15 của Đảng Lao động Việt Nam (1959) đã quyết định:", options: ["tiến hành chiến tranh du kích, xây dựng các căn cứ địa.", "phát lệnh tổng khởi nghĩa tiến công trên toàn miền Nam.", "để nhân dân miền Nam sử dụng bạo lực khởi nghĩa.", "phái lực lượng ra miền Bắc chở vũ khí vào Nam đánh Mỹ."], answer: 0, explain: "" },
-      { id: 71, type: "mcq", q: "Câu 71. Nghị quyết 15 của Đảng Lao động Việt Nam (1959) ra đời trong hoàn cảnh:", options: ["Liên Xô, Trung Quốc ủng hộ mạnh mẽ.", "thời cơ để tiến công cách mạng đã đến.", "lực lượng vũ trang ba thứ quân phát triển.", "cách mạng miền Nam bị tổn thất nặng nề."], answer: 0, explain: "" },
-      { id: 72, type: "mcq", q: "Câu 72. Nội dung nào sau đây không phải là ý nghĩa của phong trào \"Đồng khởi\" (1959 - 1960) ở miền Nam Việt Nam?", options: ["Lung lay tận gốc chính quyền Ngô Đình Diệm.", "Đánh bại “chiến tranh cục bộ” của đế quốc Mỹ.", "Bước phát triển mới của cách mạng miền Nam.", "Cách mạng miền Nam chuyển sang thế phản công."], answer: 0, explain: "" }
-    ];
+    const params = new URLSearchParams(location.search);
+    let examId = params.get("exam") || "de-cuong-su-hk1";
 
-    let bank = loadBank();
+    let dbUrl = (localStorage.getItem(DB_URL_KEY) || DEFAULT_FIREBASE_DB_URL).replace(/\/+$/, "");
+    let isAdmin = false;
+    let adminTab = "edit";
+    let studentName = localStorage.getItem(NAME_KEY) || "";
+
+    let examData = {
+      title: "Đề cương Lịch sử HK1",
+      pinHash: "",
+      questions: [
+        { id: 1, q: "Quốc gia nào tham gia sáng lập ASEAN?", options: ["Thái Lan", "Ấn Độ", "Trung Quốc", "Việt Nam"], answer: 0, explain: "5 nước sáng lập ASEAN gồm Thái Lan, Indonesia, Malaysia, Philippines và Singapore." },
+        { id: 2, q: "Nội dung nào không phải là ý nghĩa của phong trào Đồng khởi (1959-1960)?", options: ["Lung lay tận gốc chính quyền Ngô Đình Diệm", "Đánh bại chiến tranh cục bộ của Mỹ", "Bước phát triển mới của cách mạng miền Nam", "Chuyển sang thế tiến công"], answer: 1, explain: "Chiến tranh cục bộ là giai đoạn 1965-1968." }
+      ]
+    };
+
+    let mode = "step";
     let shuffleQ = true;
     let shuffleO = true;
-    let editMode = false;
-    let sessionOrder = [];
-    let userAnswers = {};
-    let graded = false;
+    let session = [];
+    let currentIdx = 0;
+    let answers = {};
+    let revealed = {};
+    let submitted = false;
+    let attemptsCache = {};
+    let pollTimer = null;
 
-    function loadBank() {
+    async function sha256(text) {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch {}
-      return structuredClone(DEFAULT_BANK);
-    }
-
-    function saveBank() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(bank));
-    }
-
-    function shuffleArray(arr) {
-      const a = arr.slice();
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+        return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+      } catch {
+        return "plain:" + text;
       }
-      return a;
+    }
+
+    function setSyncPill(text, cls = "") {
+      const el = document.getElementById("syncPill");
+      el.textContent = text;
+      el.className = "pill" + (cls ? " " + cls : "");
+    }
+
+    function restUrl(path) {
+      return `${dbUrl}/${path}.json`;
+    }
+
+    async function pullCloudOnce() {
+      if (!dbUrl || !dbUrl.startsWith("http")) {
+        setSyncPill("Chế độ Local");
+        return;
+      }
+      try {
+        const [eRes, aRes] = await Promise.all([
+          fetch(restUrl(`exams/${examId}`), { cache: "no-store" }),
+          fetch(restUrl(`attempts/${examId}`), { cache: "no-store" })
+        ]);
+        if (!eRes.ok) throw new Error("HTTP");
+        const remoteExam = await eRes.json();
+        const remoteAtt = aRes.ok ? await aRes.json() : null;
+        attemptsCache = remoteAtt || {};
+
+        if (remoteExam && Array.isArray(remoteExam.questions) && remoteExam.questions.length) {
+          const changed = JSON.stringify(remoteExam.questions) !== JSON.stringify(examData.questions) || remoteExam.title !== examData.title;
+          examData = remoteExam;
+          if (!examData.pinHash) {
+            examData.pinHash = await sha256(DEFAULT_PIN);
+            await fetch(restUrl(`exams/${examId}/pinHash`), { method: "PUT", body: JSON.stringify(examData.pinHash) });
+          }
+          if (changed || !session.length) buildSession();
+          renderAll();
+        } else {
+          examData.pinHash = await sha256(DEFAULT_PIN);
+          await fetch(restUrl(`exams/${examId}`), { method: "PUT", body: JSON.stringify(examData) });
+        }
+        setSyncPill("Đã đồng bộ", "live");
+      } catch {
+        setSyncPill("Offline / Local", "err");
+      }
+    }
+
+    async function syncExam() {
+      renderAll();
+      if (!dbUrl) return;
+      try {
+        setSyncPill("Đang lưu...", "live");
+        await fetch(restUrl(`exams/${examId}`), { method: "PUT", body: JSON.stringify(examData) });
+        setSyncPill("Đã đồng bộ", "live");
+      } catch {
+        setSyncPill("Lỗi đồng bộ", "err");
+      }
+    }
+
+    function shuffleArr(a) {
+      const arr = a.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
     }
 
     function buildSession() {
-      const ids = bank.map(x => x.id);
-      const orderedIds = shuffleQ ? shuffleArray(ids) : ids;
-      sessionOrder = orderedIds.map(id => {
-        const item = bank.find(x => x.id === id);
-        if (item.type === "mcq") {
-          const idx = item.options.map((_, i) => i);
-          return { id, optOrder: shuffleO ? shuffleArray(idx) : idx };
-        }
-        return { id, optOrder: [0, 1, 2, 3] };
-      });
-      userAnswers = {};
-      graded = false;
-      document.getElementById("summaryBox").style.display = "none";
-      render();
+      const ordered = shuffleQ ? shuffleArr(examData.questions) : examData.questions.slice();
+      session = ordered.map(q => ({
+        id: q.id,
+        optOrder: shuffleO ? shuffleArr(q.options.map((_, i) => i)) : q.options.map((_, i) => i)
+      }));
+      currentIdx = 0;
+      answers = {};
+      revealed = {};
+      submitted = false;
+      document.getElementById("summaryCard").classList.add("hidden");
     }
 
-    function toggleShuffleQ() {
-      shuffleQ = !shuffleQ;
-      const b = document.getElementById("btnShuffleQ");
-      b.textContent = `Đảo câu hỏi: ${shuffleQ ? "BẬT" : "TẮT"}`;
-      b.classList.toggle("active", shuffleQ);
+    function openNameModal() {
+      document.getElementById("studentNameInput").value = studentName;
+      document.getElementById("nameModal").classList.remove("hidden");
+    }
+    function confirmStudentName() {
+      const v = document.getElementById("studentNameInput").value.trim();
+      if (!v) return alert("Vui lòng nhập họ tên.");
+      studentName = v;
+      localStorage.setItem(NAME_KEY, studentName);
+      document.getElementById("nameModal").classList.add("hidden");
+      renderStudentBadge();
+    }
+    function renderStudentBadge() {
+      document.getElementById("studentBadge").textContent = studentName ? `Thí sinh: ${studentName}` : "";
+    }
+
+    async function toggleAdminAuth() {
+      if (isAdmin) return lockAdmin();
+      const pin = prompt("Nhập mật khẩu quản trị:");
+      if (pin === null) return;
+      const hash = await sha256(pin);
+      const expected = examData.pinHash || await sha256(DEFAULT_PIN);
+      if (hash !== expected && pin !== DEFAULT_PIN) return alert("Sai mật khẩu.");
+      isAdmin = true;
+      document.getElementById("dbUrlInput").value = dbUrl;
+      document.getElementById("titleInput").value = examData.title;
+      document.getElementById("adminPanel").classList.remove("hidden");
+      document.getElementById("btnAdmin").classList.add("active");
+      document.getElementById("btnAdmin").textContent = "Đang quản trị";
+      renderEditor();
+    }
+    function lockAdmin() {
+      isAdmin = false;
+      document.getElementById("adminPanel").classList.add("hidden");
+      document.getElementById("btnAdmin").classList.remove("active");
+      document.getElementById("btnAdmin").textContent = "Quản trị";
+    }
+    function switchAdminTab(t) {
+      adminTab = t;
+      document.getElementById("tabEdit").classList.toggle("active", t === "edit");
+      document.getElementById("tabStats").classList.toggle("active", t === "stats");
+      document.getElementById("adminEditTab").classList.toggle("hidden", t !== "edit");
+      document.getElementById("adminStatsTab").classList.toggle("hidden", t !== "stats");
+      if (t === "stats") renderStats();
+    }
+    function saveDbUrl() {
+      if (!isAdmin) return;
+      dbUrl = document.getElementById("dbUrlInput").value.trim().replace(/\/+$/, "");
+      localStorage.setItem(DB_URL_KEY, dbUrl);
+      pullCloudOnce();
+    }
+    function updateTitle(val) {
+      if (!isAdmin) return;
+      examData.title = val.trim() || "Bài trắc nghiệm";
+      syncExam();
+    }
+    async function changeAdminPin() {
+      if (!isAdmin) return;
+      const p = document.getElementById("newPinInput").value.trim();
+      if (p.length < 4) return alert("Mật khẩu tối thiểu 4 ký tự.");
+      examData.pinHash = await sha256(p);
+      document.getElementById("newPinInput").value = "";
+      await syncExam();
+      alert("Đã đổi mật khẩu quản trị.");
+    }
+
+    function addQuestion() {
+      if (!isAdmin) return;
+      const nextId = examData.questions.length ? Math.max(...examData.questions.map(x => x.id)) + 1 : 1;
+      examData.questions.push({ id: nextId, q: `Câu ${nextId}. Nội dung câu hỏi...`, options: ["A", "B", "C", "D"], answer: 0, explain: "" });
       buildSession();
+      syncExam();
     }
-
-    function toggleShuffleO() {
-      shuffleO = !shuffleO;
-      const b = document.getElementById("btnShuffleO");
-      b.textContent = `Đảo phương án: ${shuffleO ? "BẬT" : "TẮT"}`;
-      b.classList.toggle("active", shuffleO);
-      buildSession();
-    }
-
-    function toggleEditMode() {
-      editMode = !editMode;
-      document.getElementById("btnEdit").classList.toggle("active", editMode);
-      render();
-    }
-
-    function addQuestion(type) {
-      const nextId = bank.length ? Math.max(...bank.map(x => x.id)) + 1 : 1;
-      const item = type === "mcq"
-        ? { id: nextId, type: "mcq", q: `Câu ${nextId}. Câu hỏi mới...`, options: ["Đáp án A", "Đáp án B", "Đáp án C", "Đáp án D"], answer: 0, explain: "" }
-        : type === "tf"
-        ? { id: nextId, type: "tf", q: `Câu ${nextId}. Đọc đoạn tư liệu/nhận định sau:`, statements: ["Ý a...", "Ý b...", "Ý c...", "Ý d..."], answer: [true, false, true, false], explain: "" }
-        : { id: nextId, type: "short", q: `Câu ${nextId}. Điền đáp án ngắn:`, answer: "", explain: "" };
-      bank.push(item);
-      saveBank();
-      editMode = true;
-      document.getElementById("btnEdit").classList.add("active");
-      buildSession();
-    }
-
     function deleteQuestion(id) {
-      bank = bank.filter(x => x.id !== id);
-      saveBank();
+      if (!isAdmin) return;
+      examData.questions = examData.questions.filter(x => x.id !== id);
       buildSession();
+      syncExam();
+    }
+    function addOption(qId) {
+      if (!isAdmin) return;
+      const q = examData.questions.find(x => x.id === qId);
+      if (!q) return;
+      q.options.push(`PA ${q.options.length + 1}`);
+      syncExam();
+    }
+    function deleteOption(qId, oIdx) {
+      if (!isAdmin) return;
+      const q = examData.questions.find(x => x.id === qId);
+      if (!q || q.options.length <= 2) return alert("Cần ít nhất 2 phương án.");
+      q.options.splice(oIdx, 1);
+      if (q.answer >= q.options.length) q.answer = 0;
+      syncExam();
+    }
+    function editQField(qId, field, value) {
+      if (!isAdmin) return;
+      const q = examData.questions.find(x => x.id === qId);
+      if (!q) return;
+      q[field] = value;
+      syncExam();
+    }
+    function editOptText(qId, oIdx, value) {
+      if (!isAdmin) return;
+      const q = examData.questions.find(x => x.id === qId);
+      if (!q) return;
+      q.options[oIdx] = value;
+      syncExam();
     }
 
-    function updateField(id, field, value) {
-      const item = bank.find(x => x.id === id);
-      if (!item) return;
-      item[field] = value;
-      saveBank();
-    }
-
-    function updateOption(id, idx, value) {
-      const item = bank.find(x => x.id === id);
-      if (!item) return;
-      item.options[idx] = value;
-      saveBank();
-    }
-
-    function updateStatement(id, idx, value) {
-      const item = bank.find(x => x.id === id);
-      if (!item) return;
-      item.statements[idx] = value;
-      saveBank();
-    }
-
-    function updateTfAnswer(id, idx, val) {
-      const item = bank.find(x => x.id === id);
-      if (!item) return;
-      item.answer[idx] = val;
-      saveBank();
-    }
-
-    function setAns(id, val) {
-      userAnswers[id] = val;
-      updateProgress();
-    }
-
-    function setTfAns(id, idx, val) {
-      if (!Array.isArray(userAnswers[id])) userAnswers[id] = [null, null, null, null];
-      userAnswers[id][idx] = val;
-      updateProgress();
-    }
-
-    function updateProgress() {
-      let done = 0;
-      for (const item of bank) {
-        const a = userAnswers[item.id];
-        if (item.type === "mcq" && a !== undefined) done++;
-        if (item.type === "short" && typeof a === "string" && a.trim() !== "") done++;
-        if (item.type === "tf" && Array.isArray(a) && a.some(v => v !== null)) done++;
-      }
-      document.getElementById("progressText").textContent = `Đã trả lời: ${done}/${bank.length}`;
-    }
-
-    function gradeQuiz() {
-      graded = true;
-      let score = 0;
-      const total = bank.length;
-      for (const item of bank) {
-        if (item.type === "mcq") {
-          if (userAnswers[item.id] === item.answer) score += 1;
-        } else if (item.type === "short") {
-          const ua = (userAnswers[item.id] || "").trim().toLowerCase().replace(",", ".");
-          const ca = (item.answer || "").trim().toLowerCase().replace(",", ".");
-          if (ca && ua === ca) score += 1;
-        } else if (item.type === "tf") {
-          const ua = userAnswers[item.id] || [];
-          let right = 0;
-          for (let i = 0; i < 4; i++) if (ua[i] === item.answer[i]) right++;
-          score += right / 4;
-        }
-      }
-      const attempts = Number(localStorage.getItem(ATTEMPT_KEY) || "0") + 1;
-      localStorage.setItem(ATTEMPT_KEY, String(attempts));
-      const box = document.getElementById("summaryBox");
-      box.style.display = "block";
-      box.innerHTML = `<strong>Kết quả lần ${attempts}:</strong> ${score.toFixed(2)} / ${total} điểm (${((score / total) * 100).toFixed(1)}%)`;
-      render();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function restartQuiz() {
-      buildSession();
-    }
-
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(bank, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "de-lich-su-hk1.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function importJSON(e) {
+    async function uploadExamFile(e) {
+      if (!isAdmin) return;
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (!Array.isArray(parsed)) throw new Error("Sai định dạng");
-          bank = parsed;
-          saveBank();
-          buildSession();
-        } catch {
-          alert("File JSON không hợp lệ.");
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function resetBankDefault() {
-      if (!confirm("Khôi phục lại 72 câu gốc từ file Word?")) return;
-      bank = structuredClone(DEFAULT_BANK);
-      saveBank();
+      const text = await file.text();
+      let parsed = [];
+      let title = file.name.replace(/\.[^.]+$/, "");
+      if (file.name.endsWith(".json")) {
+        const j = JSON.parse(text);
+        parsed = Array.isArray(j) ? j : (j.questions || []);
+        if (j.title) title = j.title;
+      } else {
+        const blocks = text.split(/\n\s*(?=Câu\s*\d+[:.)])/i).filter(Boolean);
+        parsed = blocks.map((blk, i) => {
+          const lines = blk.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          const options = [];
+          let answer = 0;
+          for (const l of lines.slice(1)) {
+            const m = l.match(/^([A-Da-d])[.)]\s*(.+)$/);
+            if (m) {
+              if (/\*|\[đúng\]|\(đúng\)/i.test(m[2])) answer = options.length;
+              options.push(m[2].replace(/\*|\[đúng\]|\(đúng\)/gi, "").trim());
+            }
+          }
+          return { id: i + 1, q: lines[0] || `Câu ${i + 1}`, options: options.length >= 2 ? options : ["A", "B", "C", "D"], answer, explain: "" };
+        });
+      }
+      if (!parsed.length) return alert("Không đọc được câu hỏi.");
+      examId = "de-" + Date.now().toString(36);
+      examData = { title, pinHash: examData.pinHash, questions: parsed };
+      const u = new URL(location.href);
+      u.searchParams.set("exam", examId);
+      history.replaceState(null, "", u.toString());
       buildSession();
+      await syncExam();
+      alert("Đã tạo link mới: " + u.toString());
     }
 
-    function render() {
-      const container = document.getElementById("quizContainer");
-      const attempts = Number(localStorage.getItem(ATTEMPT_KEY) || "0");
-      document.getElementById("statusText").textContent = `${bank.length} câu hỏi • Lưu tự động localStorage`;
-      document.getElementById("attemptInfo").textContent = `Số lần làm: ${attempts}`;
+    async function createNewExamFromBlank() {
+      if (!isAdmin) return;
+      examId = "de-" + Date.now().toString(36);
+      examData = { title: "Đề cương mới", pinHash: examData.pinHash, questions: [{ id: 1, q: "Câu 1...", options: ["A", "B", "C", "D"], answer: 0, explain: "" }] };
+      const u = new URL(location.href);
+      u.searchParams.set("exam", examId);
+      history.replaceState(null, "", u.toString());
+      buildSession();
+      await syncExam();
+    }
 
-      const letters = ["A", "B", "C", "D", "E", "F"];
-      container.innerHTML = sessionOrder.map((entry, pos) => {
-        const item = bank.find(x => x.id === entry.id);
-        if (!item) return "";
+    function exportExamJSON() {
+      const blob = new Blob([JSON.stringify({ title: examData.title, questions: examData.questions }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${examId}.json`;
+      a.click();
+    }
+    function copyShareLink() {
+      navigator.clipboard?.writeText(location.href);
+      alert("Đã copy link: " + location.href);
+    }
 
-        let cardClass = "q-card";
-        let isRight = null;
-        if (graded && !editMode) {
-          if (item.type === "mcq") isRight = userAnswers[item.id] === item.answer;
-          if (item.type === "short") isRight = (userAnswers[item.id] || "").trim().toLowerCase() === (item.answer || "").trim().toLowerCase();
-          if (item.type === "tf") {
-            const ua = userAnswers[item.id] || [];
-            isRight = [0,1,2,3].every(i => ua[i] === item.answer[i]);
-          }
-          cardClass += isRight ? " correct" : " wrong";
-        }
+    function toggleExamMode() {
+      mode = mode === "step" ? "all" : "step";
+      const btn = document.getElementById("btnMode");
+      btn.textContent = mode === "step" ? "Chế độ: Từng câu (chấm ngay)" : "Chế độ: Toàn bộ (nộp mới chấm)";
+      btn.classList.toggle("active", mode === "step");
+      renderQuiz();
+    }
+    function toggleShuffle(kind) {
+      if (kind === "q") { shuffleQ = !shuffleQ; document.getElementById("btnShufQ").textContent = `Đảo câu: ${shuffleQ ? "BẬT" : "TẮT"}`; }
+      else { shuffleO = !shuffleO; document.getElementById("btnShufO").textContent = `Đảo PA: ${shuffleO ? "BẬT" : "TẮT"}`; }
+      buildSession();
+      renderAll();
+    }
+    function selectOption(qId, origIdx) {
+      answers[qId] = origIdx;
+      if (mode === "step") revealed[qId] = true;
+      renderQuiz();
+      renderNav();
+    }
+    function moveStep(delta) {
+      currentIdx = Math.max(0, Math.min(session.length - 1, currentIdx + delta));
+      renderQuiz();
+      renderNav();
+    }
+    function restartAttempt() {
+      buildSession();
+      renderAll();
+    }
 
-        let bodyHtml = "";
-        if (editMode) {
-          if (item.type === "mcq") {
-            bodyHtml = `
-              <div class="edit-grid">
-                <textarea rows="2" onchange="updateField(${item.id}, 'q', this.value)">${escapeHtml(item.q)}</textarea>
-                ${item.options.map((opt, idx) => `
-                  <div class="edit-opt-row">
-                    <input type="radio" name="ans_${item.id}" ${item.answer === idx ? "checked" : ""} onchange="updateField(${item.id}, 'answer', ${idx})" />
-                    <input type="text" value="${escapeHtml(opt)}" onchange="updateOption(${item.id}, ${idx}, this.value)" />
-                  </div>
-                `).join("")}
-                <input type="text" placeholder="Giải thích đáp án..." value="${escapeHtml(item.explain || "")}" onchange="updateField(${item.id}, 'explain', this.value)" />
-              </div>
-            `;
-          } else if (item.type === "tf") {
-            bodyHtml = `
-              <div class="edit-grid">
-                <textarea rows="2" onchange="updateField(${item.id}, 'q', this.value)">${escapeHtml(item.q)}</textarea>
-                ${[0,1,2,3].map(idx => `
-                  <div class="edit-opt-row">
-                    <input type="text" value="${escapeHtml(item.statements[idx] || "")}" onchange="updateStatement(${item.id}, ${idx}, this.value)" />
-                    <select onchange="updateTfAnswer(${item.id}, ${idx}, this.value === 'true')">
-                      <option value="true" ${item.answer[idx] === true ? "selected" : ""}>Đúng</option>
-                      <option value="false" ${item.answer[idx] === false ? "selected" : ""}>Sai</option>
-                    </select>
-                  </div>
-                `).join("")}
-                <input type="text" placeholder="Giải thích đáp án..." value="${escapeHtml(item.explain || "")}" onchange="updateField(${item.id}, 'explain', this.value)" />
-              </div>
-            `;
-          } else {
-            bodyHtml = `
-              <div class="edit-grid">
-                <textarea rows="2" onchange="updateField(${item.id}, 'q', this.value)">${escapeHtml(item.q)}</textarea>
-                <input type="text" placeholder="Đáp án chuẩn..." value="${escapeHtml(item.answer || "")}" onchange="updateField(${item.id}, 'answer', this.value)" />
-                <input type="text" placeholder="Giải thích đáp án..." value="${escapeHtml(item.explain || "")}" onchange="updateField(${item.id}, 'explain', this.value)" />
-              </div>
-            `;
-          }
-        } else {
-          if (item.type === "mcq") {
-            bodyHtml = `
-              <div class="q-text">${pos + 1}. ${escapeHtml(item.q.replace(/^Câu\s*\d+\.\s*/i, ""))}</div>
-              ${entry.optOrder.map((origIdx, oPos) => `
-                <label class="opt">
-                  <input type="radio" name="q_${item.id}" ${userAnswers[item.id] === origIdx ? "checked" : ""} onchange="setAns(${item.id}, ${origIdx})" />
-                  <span><strong>${letters[oPos]}.</strong> ${escapeHtml(item.options[origIdx])}</span>
-                </label>
-              `).join("")}
-            `;
-          } else if (item.type === "tf") {
-            const ua = userAnswers[item.id] || [];
-            bodyHtml = `
-              <div class="q-text">${pos + 1}. ${escapeHtml(item.q)}</div>
-              ${[0,1,2,3].map(idx => `
-                <div class="tf-row">
-                  <span style="flex:1"><strong>${"abcd"[idx]})</strong> ${escapeHtml(item.statements[idx] || "")}</span>
-                  <label><input type="radio" name="tf_${item.id}_${idx}" ${ua[idx] === true ? "checked" : ""} onchange="setTfAns(${item.id}, ${idx}, true)" /> Đúng</label>
-                  <label><input type="radio" name="tf_${item.id}_${idx}" ${ua[idx] === false ? "checked" : ""} onchange="setTfAns(${item.id}, ${idx}, false)" /> Sai</label>
-                </div>
-              `).join("")}
-            `;
-          } else {
-            bodyHtml = `
-              <div class="q-text">${pos + 1}. ${escapeHtml(item.q)}</div>
-              <input type="text" placeholder="Nhập đáp án ngắn..." value="${escapeHtml(userAnswers[item.id] || "")}" oninput="setAns(${item.id}, this.value)" />
-            `;
-          }
+    async function submitAttempt() {
+      if (!studentName) return openNameModal();
+      let correct = 0;
+      const details = examData.questions.map(q => {
+        const picked = answers[q.id];
+        const ok = picked === q.answer;
+        if (ok) correct++;
+        return { id: q.id, q: q.q, picked: picked ?? null, answer: q.answer, ok };
+      });
+      submitted = true;
+      examData.questions.forEach(q => revealed[q.id] = true);
+      const userAttempts = Object.values(attemptsCache).filter(a => a.studentName === studentName);
+      const attemptNo = userAttempts.length + 1;
+      const record = { studentName, attemptNo, score: correct, total: examData.questions.length, createdAt: Date.now(), details };
 
-          if (graded) {
-            let keyText = "";
-            if (item.type === "mcq") keyText = `Đáp án: ${escapeHtml(item.options[item.answer] || "")}`;
-            if (item.type === "short") keyText = `Đáp án: ${escapeHtml(item.answer || "(chưa đặt)")}`;
-            if (item.type === "tf") keyText = `Đáp án: ${item.answer.map((v, i) => `${"abcd"[i]}=${v ? "Đ" : "S"}`).join(", ")}`;
-            bodyHtml += `<div class="explain"><strong>${keyText}</strong>${item.explain ? `<br/>${escapeHtml(item.explain)}` : ""}</div>`;
-          }
-        }
+      const k = `local_att_${examId}`;
+      const localArr = JSON.parse(localStorage.getItem(k) || "[]");
+      localArr.push(record);
+      localStorage.setItem(k, JSON.stringify(localArr));
 
-        const typeLabel = item.type === "mcq" ? "Nhiều phương án" : item.type === "tf" ? "Đúng / Sai" : "Trả lời ngắn";
-        return `
-          <div class="${cardClass}">
-            <div class="q-meta">
-              <span class="badge">${typeLabel}</span>
-              <span>ID #${item.id}</span>
-              ${editMode ? `<button class="danger" style="margin-left:auto;padding:3px 8px;font-size:0.8rem" onclick="deleteQuestion(${item.id})">Xóa</button>` : ""}
+      if (dbUrl) {
+        try {
+          await fetch(restUrl(`attempts/${examId}`), { method: "POST", body: JSON.stringify(record) });
+          await pullCloudOnce();
+        } catch {}
+      }
+      const box = document.getElementById("summaryCard");
+      box.classList.remove("hidden");
+      box.innerHTML = `<strong>Tổng kết lần ${attemptNo} (${esc(studentName)}):</strong> ${correct}/${examData.questions.length} câu đúng.`;
+      renderQuiz();
+      renderNav();
+    }
+
+    function openHistoryModal() {
+      const localArr = JSON.parse(localStorage.getItem(`local_att_${examId}`) || "[]");
+      const all = [...Object.values(attemptsCache), ...localArr]
+        .filter(a => !studentName || a.studentName === studentName)
+        .sort((a, b) => a.attemptNo - b.attemptNo);
+      document.getElementById("historyContent").innerHTML = all.length
+        ? `<table><tr><th>Lần</th><th>Thí sinh</th><th>Điểm</th><th>Thời gian</th></tr>${all.map(a => `<tr><td>Lần ${a.attemptNo}</td><td>${esc(a.studentName)}</td><td>${a.score}/${a.total}</td><td>${new Date(a.createdAt).toLocaleString("vi-VN")}</td></tr>`).join("")}</table>`
+        : `<p class="muted">Chưa có lần làm bài nào.</p>`;
+      document.getElementById("historyModal").classList.remove("hidden");
+    }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    function renderStats() {
+      const all = Object.values(attemptsCache);
+      const uniqueStudents = new Set(all.map(a => a.studentName));
+      const retakes = Math.max(0, all.length - uniqueStudents.size);
+      document.getElementById("statsSummary").textContent = `Số người làm: ${uniqueStudents.size} • Tổng lượt làm: ${all.length} • Lượt làm lại: ${retakes}`;
+      const map = Object.fromEntries(examData.questions.map(q => [q.id, { q: q.q, ok: 0, bad: 0 }]));
+      for (const a of all) for (const d of (a.details || [])) if (map[d.id]) { if (d.ok) map[d.id].ok++; else map[d.id].bad++; }
+      document.getElementById("statsTables").innerHTML = `
+        <table><tr><th>Câu</th><th>Đúng</th><th>Sai</th></tr>${Object.values(map).map(x => `<tr><td>${esc(x.q)}</td><td>${x.ok}</td><td>${x.bad}</td></tr>`).join("")}</table>
+        <h4 style="margin:14px 0 6px;">Chi tiết từng lần làm</h4>
+        <table><tr><th>Thí sinh</th><th>Lần</th><th>Điểm</th></tr>${all.sort((a,b)=>b.createdAt-a.createdAt).map(a => `<tr><td>${esc(a.studentName)}</td><td>Lần ${a.attemptNo}</td><td>${a.score}/${a.total}</td></tr>`).join("")}</table>
+      `;
+    }
+
+    function renderEditor() {
+      if (!isAdmin) return;
+      document.getElementById("editorList").innerHTML = examData.questions.map((q, idx) => `
+        <div class="card" style="padding:12px;">
+          <div class="row" style="margin-bottom:6px;"><strong>Câu ${idx + 1}</strong><button class="danger" onclick="deleteQuestion(${q.id})">Xóa câu</button></div>
+          <textarea rows="2" onchange="editQField(${q.id},'q',this.value)">${esc(q.q)}</textarea>
+          ${q.options.map((opt, oIdx) => `
+            <div class="gap" style="margin-top:6px;">
+              <input type="radio" name="ans_${q.id}" ${q.answer === oIdx ? "checked" : ""} onchange="editQField(${q.id},'answer',${oIdx})" style="width:auto;" />
+              <input value="${esc(opt)}" onchange="editOptText(${q.id},${oIdx},this.value)" style="flex:1;" />
+              <button class="danger" onclick="deleteOption(${q.id},${oIdx})">Xóa PA</button>
             </div>
-            ${bodyHtml}
+          `).join("")}
+          <div class="gap" style="margin-top:8px;">
+            <button onclick="addOption(${q.id})">+ Thêm phương án</button>
+            <input placeholder="Giải thích..." value="${esc(q.explain || "")}" onchange="editQField(${q.id},'explain',this.value)" style="flex:1;" />
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderQuiz() {
+      const entries = mode === "step" ? [session[currentIdx]].filter(Boolean) : session;
+      document.getElementById("quizArea").innerHTML = entries.map((entry, i) => {
+        const q = examData.questions.find(x => x.id === entry.id);
+        if (!q) return "";
+        const showAns = mode === "step" ? !!revealed[q.id] : submitted;
+        const picked = answers[q.id];
+        return `
+          <div class="card">
+            <div style="font-weight:600;margin-bottom:10px;">${mode === "step" ? currentIdx + 1 : i + 1}. ${esc(q.q)}</div>
+            ${entry.optOrder.map((origIdx, oPos) => {
+              let cls = "opt";
+              if (showAns) {
+                if (origIdx === q.answer) cls += " right";
+                else if (picked === origIdx) cls += " wrong";
+              }
+              return `<label class="${cls}"><input type="radio" name="q_${q.id}" ${picked === origIdx ? "checked" : ""} onchange="selectOption(${q.id},${origIdx})" /><span><strong>${"ABCDEF"[oPos] || oPos + 1}.</strong> ${esc(q.options[origIdx])}</span></label>`;
+            }).join("")}
+            ${showAns ? `<div class="explain ${picked === q.answer ? "good" : "bad"}"><strong>${picked === q.answer ? "Chính xác!" : "Chưa đúng."}</strong> Đáp án: ${esc(q.options[q.answer])}${q.explain ? `<br/>${esc(q.explain)}` : ""}</div>` : ""}
           </div>
         `;
       }).join("");
-
-      updateProgress();
+      document.getElementById("navCard").classList.toggle("hidden", mode !== "step");
     }
 
-    function escapeHtml(s) {
-      return String(s ?? "")
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
+    function renderNav() {
+      document.getElementById("navGrid").innerHTML = session.map((entry, idx) => {
+        const q = examData.questions.find(x => x.id === entry.id);
+        let cls = "nav-btn";
+        if (idx === currentIdx) cls += " cur";
+        if (revealed[q.id]) cls += answers[q.id] === q.answer ? " ok" : " bad";
+        return `<button class="${cls}" onclick="currentIdx=${idx};renderQuiz();renderNav();">${idx + 1}</button>`;
+      }).join("");
+      document.getElementById("btnPrev").disabled = currentIdx === 0;
+      document.getElementById("btnNext").disabled = currentIdx >= session.length - 1;
+    }
+
+    function renderAll() {
+      document.title = examData.title;
+      document.getElementById("examTitle").textContent = examData.title;
+      document.getElementById("examMeta").textContent = `Mã đề: ${examId} • ${examData.questions.length} câu`;
+      renderStudentBadge();
+      renderQuiz();
+      renderNav();
+      if (isAdmin) {
+        document.getElementById("titleInput").value = examData.title;
+        renderEditor();
+        if (adminTab === "stats") renderStats();
+      }
+    }
+
+    function esc(s) {
+      return String(s ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
     }
 
     buildSession();
+    renderAll();
+    if (!studentName) openNameModal();
+    pullCloudOnce();
+    pollTimer = setInterval(pullCloudOnce, 5000);
   </script>
 </body>
 </html>
