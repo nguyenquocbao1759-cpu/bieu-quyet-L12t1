@@ -372,6 +372,19 @@
     </div>
   </div>
 
+  <!-- Modal thêm nhanh ý kiến vào đúng đề mục -->
+  <div id="add-to-section-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeAddToSectionModal()">
+    <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-xl animate-pop-in">
+      <h3 class="text-lg font-extrabold text-slate-900 mb-1">Thêm ý kiến vào đề mục</h3>
+      <p class="text-xs text-indigo-700 font-bold mb-3 truncate" id="add-to-section-label"></p>
+      <input id="add-to-section-input" type="text" placeholder="Nhập nội dung ý kiến mới..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm mb-4 focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key==='Enter') confirmAddToSection()" />
+      <div class="flex gap-2">
+        <button onclick="closeAddToSectionModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Hủy</button>
+        <button onclick="confirmAddToSection()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">Thêm ngay</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal nhập mã PIN vào Quản lý -->
   <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePinModal()">
     <div class="bg-white rounded-3xl p-6 max-w-xs w-full shadow-xl animate-pop-in text-center">
@@ -546,6 +559,29 @@
       saveLocalState();
       renderUI();
       showToast('Đã cập nhật tên đề mục!', 'success');
+    }
+
+    // ===== THÊM NHANH Ý KIẾN VÀO ĐÚNG ĐỀ MỤC =====
+    let targetSectionForAdd = '';
+    function openAddToSectionModal(sectionName) {
+      targetSectionForAdd = sectionName === 'Chưa phân đề mục' ? '' : sectionName;
+      document.getElementById('add-to-section-label').textContent = sectionName;
+      const inp = document.getElementById('add-to-section-input');
+      inp.value = '';
+      document.getElementById('add-to-section-modal').classList.remove('hidden');
+      setTimeout(() => inp.focus(), 50);
+    }
+    function closeAddToSectionModal() {
+      targetSectionForAdd = '';
+      document.getElementById('add-to-section-modal').classList.add('hidden');
+    }
+    function confirmAddToSection() {
+      const inp = document.getElementById('add-to-section-input');
+      const t = (inp.value || '').trim();
+      if (!t) return showToast('Vui lòng nhập nội dung ý kiến.', 'error');
+      const sec = targetSectionForAdd;
+      closeAddToSectionModal();
+      insertPollIntoSection(sec, t);
     }
 
     let isHostUnlocked = false;
@@ -982,11 +1018,17 @@
 
         return `<div class="space-y-2">
           <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-indigo-50/70 border border-indigo-100">
-            <span class="text-xs font-extrabold text-indigo-900 truncate">${escapeHtml(group.name)}</span>
-            <button onclick="openRenameSectionModal('${escapeJsAttr(group.name)}')" title="Sửa tên đề mục" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold shrink-0 transition">
-              <i data-lucide="pencil" class="w-3 h-3"></i>
-              Sửa đề mục
-            </button>
+            <span class="text-xs font-extrabold text-indigo-900 truncate flex-1">${escapeHtml(group.name)}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="openAddToSectionModal('${escapeJsAttr(group.name)}')" title="Thêm ý mới vào đề mục này" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition">
+                <i data-lucide="plus" class="w-3 h-3"></i>
+                Thêm ý
+              </button>
+              <button onclick="openRenameSectionModal('${escapeJsAttr(group.name)}')" title="Sửa tên đề mục" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition">
+                <i data-lucide="pencil" class="w-3 h-3"></i>
+                Sửa
+              </button>
+            </div>
           </div>
           <div class="space-y-2 pl-1">${itemsHtml}</div>
         </div>`;
@@ -1165,30 +1207,63 @@
       sessionState.seq = (Number(sessionState.seq) || 0) + 1;
       sessionState.updatedAt = Date.now();
     }
+
+    // Chèn ý kiến mới đúng vào cuối đề mục tương ứng (để trình chiếu hiện đúng phần)
+    function insertPollIntoSection(sec, questionText) {
+      const cleanSec = (sec || '').trim();
+      const id = 'poll-' + Date.now();
+      const np = {
+        id,
+        section: cleanSec,
+        question: questionText,
+        options: ['Tán thành', 'Không tán thành'],
+        primaryOptionIndex: 0,
+        order: 0,
+        createdAt: Date.now()
+      };
+      if (!sessionState.pollVersions || typeof sessionState.pollVersions !== 'object') sessionState.pollVersions = {};
+      sessionState.pollVersions[id] = 1;
+      np.roundVersion = 1;
+
+      // Tìm vị trí cuối cùng của đề mục trùng khớp
+      let insertIdx = polls.length;
+      for (let i = polls.length - 1; i >= 0; i--) {
+        if (getPollSection(polls[i]) === cleanSec) {
+          insertIdx = i + 1;
+          break;
+        }
+      }
+      polls.splice(insertIdx, 0, np);
+      polls.forEach((p, idx) => { p.order = idx; });
+
+      sessionState.activePollId = id;
+      sessionState.status = 'idle';
+      bumpSessionSeq();
+      saveLocalState();
+      renderUI();
+      showToast(cleanSec ? `Đã thêm vào "${cleanSec}"!` : 'Đã thêm ý kiến mới!', 'success');
+
+      if (isCloudConnected && rtdb) {
+        const updates = {};
+        polls.forEach(p => {
+          if (p.id === id) updates[p.id] = p;
+          else updates[`${p.id}/order`] = p.order;
+        });
+        getPollsRef().update(updates).catch(() => {});
+        getSessionRef().update({ activePollId: id, status: 'idle', pollVersions: sessionState.pollVersions, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
+      }
+    }
+
     function addNewPoll() {
       const secInp = document.getElementById('new-poll-section-input');
       const inp = document.getElementById('new-poll-input');
       const t = (inp ? inp.value : '').trim();
       const sec = (secInp ? secInp.value : '').trim();
       if (!t) return showToast('Vui lòng nhập nội dung ý kiến mới.', 'error');
-      const id = 'poll-' + Date.now();
-      const np = { id, section: sec, question: t, options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: polls.length, createdAt: Date.now() };
-      if (!sessionState.pollVersions || typeof sessionState.pollVersions !== 'object') sessionState.pollVersions = {};
-      sessionState.pollVersions[id] = 1;
-      np.roundVersion = 1;
-      polls.push(np);
-      sessionState.activePollId = id;
-      sessionState.status = 'idle';
-      bumpSessionSeq();
       inp.value = '';
-      saveLocalState();
-      renderUI();
-      showToast('Đã thêm ý kiến mới!', 'success');
-      if (isCloudConnected && rtdb) {
-        getPollsRef().child(id).set(np).catch(() => {});
-        getSessionRef().update({ activePollId: id, status: 'idle', pollVersions: sessionState.pollVersions, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
-      }
+      insertPollIntoSection(sec, t);
     }
+
     function movePoll(i, d) {
       const t = i + d;
       if (t < 0 || t >= polls.length) return;
@@ -1337,7 +1412,6 @@
         fbApp = firebase.initializeApp(cfg, appName);
         rtdb = firebase.database(fbApp);
 
-        // Theo dõi trạng thái kết nối WebSocket thật (.info/connected)
         const connRef = rtdb.ref('.info/connected');
         const connCb = (snap) => {
           const online = Boolean(snap.val());
@@ -1347,7 +1421,6 @@
         connRef.on('value', connCb);
         listeners.push({ ref: connRef, event: 'value', cb: connCb });
 
-        // Khởi tạo dữ liệu mẫu lần đầu nếu RTDB đang rỗng (null)
         getPollsRef().once('value').then(snap => {
           if (!snap.exists() && polls.length) {
             const initPolls = {};
@@ -1357,7 +1430,6 @@
           }
         }).catch(() => {});
 
-        // Lắng nghe session (WebSocket tức thì ~0.1-0.2s trên iPhone & Android)
         const sRef = getSessionRef();
         const sCb = (snap) => {
           if (!snap.exists()) return;
@@ -1370,7 +1442,6 @@
         sRef.on('value', sCb);
         listeners.push({ ref: sRef, event: 'value', cb: sCb });
 
-        // Lắng nghe mã PIN
         const cRef = getConfigRef();
         const cCb = (snap) => {
           const data = snap.val();
@@ -1381,7 +1452,6 @@
         cRef.on('value', cCb);
         listeners.push({ ref: cRef, event: 'value', cb: cCb });
 
-        // Lắng nghe danh sách ý kiến
         const pRef = getPollsRef();
         const pCb = (snap) => {
           const data = snap.val() || {};
@@ -1397,7 +1467,6 @@
         pRef.on('value', pCb);
         listeners.push({ ref: pRef, event: 'value', cb: pCb });
 
-        // Lắng nghe phiếu bầu
         const vRef = getVotesRef();
         const vCb = (snap) => {
           const data = snap.val() || {};
@@ -1415,7 +1484,6 @@
       }
     }
 
-    // Tự nối lại WebSocket ngay khi iPhone mở khóa / quay lại tab Safari
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && rtdb) {
         try { firebase.database(fbApp).goOnline(); } catch (e) {}
