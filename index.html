@@ -176,22 +176,7 @@
                   </button>
                 </div>
 
-                <!-- Bộ lọc chọn phương án hiển thị ở bảng tổng kết -->
-                <div class="mb-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                      <i data-lucide="filter" class="w-3.5 h-3.5 text-indigo-600"></i>
-                      Chọn phương án hiện ở bảng tổng kết
-                    </span>
-                    <div class="flex items-center gap-1.5">
-                      <button type="button" onclick="setAllSummaryCategoriesVisible(true)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">Hiện tất cả</button>
-                      <button type="button" onclick="setAllSummaryCategoriesVisible(false)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold transition">Ẩn tất cả</button>
-                    </div>
-                  </div>
-                  <div id="summary-filter-controls" class="flex flex-wrap gap-2"></div>
-                </div>
-
-                <div id="summary-categories" class="space-y-3 max-h-[460px] overflow-y-auto pr-1"></div>
+                <div id="summary-categories" class="space-y-3 max-h-[520px] overflow-y-auto pr-1"></div>
               </div>
             </div>
 
@@ -229,6 +214,22 @@
         </div>
 
         <div id="host-editor-col" class="lg:col-span-5 xl:col-span-4 space-y-5">
+          <!-- Card bộ lọc bảng tổng kết đặt ngoài cột quản lý -->
+          <div id="host-summary-filter-card" class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <h3 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                <i data-lucide="filter" class="w-4 h-4 text-indigo-600"></i>
+                Bộ lọc bảng tổng kết
+              </h3>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="setAllSummaryCategoriesVisible(true)" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">Hiện tất cả</button>
+                <button type="button" onclick="setAllSummaryCategoriesVisible(false)" class="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold transition">Ẩn tất cả</button>
+              </div>
+            </div>
+            <input id="summary-filter-search" type="text" oninput="renderUI()" placeholder="Lọc nhanh tên phương án..." class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs mb-2.5 focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <div id="summary-filter-controls" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1"></div>
+          </div>
+
           <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
             <h3 class="font-bold text-slate-900 flex items-center gap-2 mb-3">
               <i data-lucide="edit-3" class="w-4 h-4 text-indigo-600"></i>
@@ -901,7 +902,7 @@
       }
     }
 
-    // ===== BẢNG TỔNG KẾT PHÂN LOẠI + BỘ LỌC HIỂN THỊ =====
+    // ===== BẢNG TỔNG KẾT PHÂN LOẠI + BỘ LỌC NGOÀI =====
     function toggleSummaryCategory(key) { openSummaryCategories[key] = !openSummaryCategories[key]; renderUI(); }
 
     function isSummaryCategoryVisible(key) {
@@ -973,19 +974,34 @@
 
       const allKeys = Object.keys(buckets).filter(k => k !== undecidedKey || buckets[k].length > 0);
 
+      const qFilter = normalizeStr(document.getElementById('summary-filter-search')?.value || '');
+      const coreKeys = new Set(['Tán thành', 'Không tán thành', 'Không biểu quyết', undecidedKey]);
+      const filterableKeys = allKeys.filter(key => {
+        const count = (buckets[key] || []).length;
+        const checked = isSummaryCategoryVisible(key);
+        const isMeaningful = coreKeys.has(key) || count > 0 || checked;
+        if (!isMeaningful) return false;
+        if (qFilter && !normalizeStr(key).includes(qFilter)) return false;
+        return true;
+      });
+
       if (!compact && currentMode === 'host') {
         const filterEl = document.getElementById('summary-filter-controls');
+        const filterCard = document.getElementById('host-summary-filter-card');
+        if (filterCard) filterCard.classList.toggle('hidden', isFullscreenActive());
         if (filterEl) {
-          filterEl.innerHTML = allKeys.map(key => {
-            const checked = isSummaryCategoryVisible(key);
-            const count = (buckets[key] || []).length;
-            return `<label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border cursor-pointer text-xs font-bold transition select-none ${checked ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">
-              <input type="checkbox" class="sr-only" ${checked ? 'checked' : ''} onchange="toggleSummaryCategoryVisibility('${escapeJsAttr(key)}')" />
-              <span>${checked ? '✓' : '+'}</span>
-              <span>${escapeHtml(key)}</span>
-              <span class="px-1.5 py-0.5 rounded-full text-[10px] ${checked ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}">${count}</span>
-            </label>`;
-          }).join('');
+          filterEl.innerHTML = filterableKeys.length
+            ? filterableKeys.map(key => {
+                const checked = isSummaryCategoryVisible(key);
+                const count = (buckets[key] || []).length;
+                return `<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border cursor-pointer text-xs font-bold transition select-none ${checked ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">
+                  <input type="checkbox" class="sr-only" ${checked ? 'checked' : ''} onchange="toggleSummaryCategoryVisibility('${escapeJsAttr(key)}')" />
+                  <span>${checked ? '✓' : '+'}</span>
+                  <span class="truncate max-w-[140px]">${escapeHtml(key)}</span>
+                  <span class="px-1.5 py-0.5 rounded-full text-[10px] ${checked ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}">${count}</span>
+                </label>`;
+              }).join('')
+            : '<span class="text-xs text-slate-400">Không có phương án khớp bộ lọc.</span>';
         }
       }
 
@@ -1111,10 +1127,12 @@
       const active = isFullscreenActive();
       const card = document.getElementById('host-stage-card');
       const editorCol = document.getElementById('host-editor-col');
+      const filterCard = document.getElementById('host-summary-filter-card');
       const stageCol = document.getElementById('host-stage-col');
       const btn = document.getElementById('btn-fullscreen');
       if (card) card.classList.toggle('pseudo-fullscreen', active && !document.fullscreenElement && !document.webkitFullscreenElement);
       if (editorCol) editorCol.classList.toggle('hidden', active);
+      if (filterCard) filterCard.classList.toggle('hidden', active);
       if (stageCol) stageCol.className = active ? 'col-span-12 space-y-5' : 'lg:col-span-7 xl:col-span-8 space-y-5';
       if (btn) btn.innerHTML = `<i data-lucide="${active ? 'minimize-2' : 'maximize-2'}" class="w-4 h-4"></i><span id="fullscreen-label" class="hidden sm:inline">${active ? 'Thu nhỏ' : 'Toàn màn hình'}</span>`;
       lastIconSig = '';
@@ -1387,8 +1405,8 @@
         } else {
           badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-400 text-amber-950'; badge.textContent = 'Bảng tổng kết';
           document.getElementById('host-state-summary').classList.remove('hidden');
-          renderSummaryCategoriesInto(document.getElementById('summary-categories'), false);
         }
+        renderSummaryCategoriesInto(document.getElementById('summary-categories'), false);
 
         const editSecInput = document.getElementById('edit-section-input');
         if (editSecInput && document.activeElement !== editSecInput) editSecInput.value = activeSection;
