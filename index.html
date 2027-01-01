@@ -59,6 +59,10 @@
 
       <!-- Chỉ hiện khi đã mở khóa Quản lý -->
       <div id="host-header-controls" class="hidden flex items-center gap-2 shrink-0">
+        <button onclick="openRosterModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold text-indigo-800 transition">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>Danh sách tên (<span id="roster-count-header">0</span>)</span>
+        </button>
         <button onclick="openVoteLogModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-800 transition">
           <i data-lucide="users" class="w-4 h-4"></i>
           <span class="hidden md:inline">Ai đã bầu (Riêng tư)</span>
@@ -143,9 +147,17 @@
                       <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
                       Kết quả vòng biểu quyết
                     </div>
-                    <span class="text-xs sm:text-sm font-bold text-slate-600">Tổng cộng: <span id="host-total-votes" class="text-slate-900">0</span> phiếu</span>
+                    <span class="text-xs sm:text-sm font-bold text-slate-600">Tổng: <span id="host-total-votes" class="text-slate-900">0</span> người</span>
                   </div>
                   <div id="host-options-results" class="space-y-4"></div>
+                  <!-- Danh sách người chưa biểu quyết -->
+                  <div id="host-nonvoters-box" class="hidden mt-5 pt-4 border-t border-slate-200">
+                    <p class="text-xs font-bold uppercase tracking-wider text-rose-700 mb-2 flex items-center gap-1.5">
+                      <i data-lucide="user-x" class="w-4 h-4"></i>
+                      Danh sách chưa biểu quyết (<span id="host-nonvoters-count">0</span>)
+                    </p>
+                    <div id="host-nonvoters-list" class="flex flex-wrap gap-1.5"></div>
+                  </div>
                 </div>
               </div>
 
@@ -153,17 +165,17 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <div>
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-wider mb-1">
-                      <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
-                      Bảng xếp hạng tổng kết
+                      <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                      Phân loại kết quả theo phương án (≥ 50%)
                     </span>
-                    <p class="text-xs text-slate-500 mt-1">Tán thành giảm dần • Bằng nhau ưu tiên ít từ hơn đứng trước</p>
+                    <p class="text-xs text-slate-500 mt-1">Bấm vào từng mục bên dưới để xem danh sách các ý kiến thuộc phương án đó.</p>
                   </div>
                   <button onclick="exitSummaryView()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i>
                     Quay lại màn hình chiếu
                   </button>
                 </div>
-                <div id="summary-leaderboard" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+                <div id="summary-categories" class="space-y-3 max-h-[460px] overflow-y-auto pr-1"></div>
               </div>
             </div>
 
@@ -214,7 +226,7 @@
             <textarea id="edit-question-input" rows="3" placeholder="Nhập nội dung ý kiến..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
             <div class="flex items-center justify-between mt-1.5 mb-3">
               <span id="edit-word-count" class="text-[11px] font-medium text-slate-500">0 từ</span>
-              <span class="text-[11px] text-slate-400">Ưu tiên ít từ hơn nếu bằng phiếu</span>
+              <span class="text-[11px] text-slate-400">Tỷ lệ % tính theo danh sách tên</span>
             </div>
             <button onclick="saveCurrentQuestion()" class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition flex items-center justify-center gap-1.5">
               <i data-lucide="save" class="w-4 h-4"></i>
@@ -276,28 +288,32 @@
         </div>
 
         <div class="p-6 sm:p-7">
+          <!-- Chọn tên từ danh sách (chỉ được chọn 1 tên, không tự nhập tên khác) -->
           <div id="voter-name-gate" class="space-y-4 py-2">
             <div class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
               <i data-lucide="user-check" class="w-7 h-7"></i>
             </div>
             <div class="text-center">
-              <h2 class="text-xl font-extrabold text-slate-900">Khai báo Họ và tên</h2>
-              <p class="text-sm text-slate-500 mt-1">Vui lòng nhập Họ và tên trước khi vào biểu quyết.</p>
+              <h2 class="text-xl font-extrabold text-slate-900">Chọn tên của bạn</h2>
+              <p class="text-sm text-slate-500 mt-1">Tìm và bấm chọn đúng tên của bạn trong danh sách. Mỗi người chỉ chọn 1 tên và không thể thay đổi.</p>
             </div>
-            <div class="space-y-2">
-              <input id="voter-name-input" type="text" maxlength="80" placeholder="Ví dụ: Nguyễn Văn An" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key==='Enter') saveVoterName()" />
-              <p id="voter-name-error" class="hidden text-xs font-semibold text-rose-600">Vui lòng nhập ít nhất 2 ký tự.</p>
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+              <input id="voter-name-search" type="text" oninput="renderVoterNameSearch()" placeholder="Gõ vài ký tự trong tên bạn để tìm..." class="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-3 text-sm sm:text-base focus:ring-2 focus:ring-indigo-500 outline-none" />
             </div>
-            <button onclick="saveVoterName()" class="w-full py-3.5 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-sm transition flex items-center justify-center gap-2">
-              <i data-lucide="arrow-right" class="w-5 h-5"></i>
-              Vào biểu quyết
-            </button>
+            <div id="voter-roster-empty" class="hidden text-center text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">
+              Quản lý chưa nhập danh sách tên. Vui lòng chờ!
+            </div>
+            <div id="voter-name-suggestions" class="space-y-1.5 max-h-60 overflow-y-auto pr-1"></div>
           </div>
 
           <div id="voter-main-content" class="hidden">
-            <div class="flex items-center justify-between gap-2 mb-4 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs">
-              <span class="text-slate-600 truncate">Thành viên: <strong id="voter-name-display" class="text-slate-900"></strong></span>
-              <button onclick="resetVoterName()" class="text-indigo-600 hover:text-indigo-800 font-semibold shrink-0">Đổi tên</button>
+            <div class="flex items-center justify-between gap-2 mb-4 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+              <span class="text-emerald-900 truncate flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-3.5 h-3.5 shrink-0"></i>
+                Thành viên: <strong id="voter-name-display" class="text-emerald-950"></strong>
+              </span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 shrink-0">Đã khóa</span>
             </div>
 
             <div id="voter-question-card" class="bg-slate-50 border border-slate-200 rounded-2xl p-5 mb-6 text-center">
@@ -324,14 +340,18 @@
               <div class="bg-white border-2 border-emerald-200 rounded-2xl p-5 text-left">
                 <div class="flex items-center justify-between gap-2 mb-4">
                   <p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Kết quả vòng</p>
-                  <span class="text-xs font-bold text-slate-600">Tổng: <span id="voter-total-votes" class="text-slate-900">0</span> phiếu</span>
+                  <span class="text-xs font-bold text-slate-600">Tổng: <span id="voter-total-votes" class="text-slate-900">0</span> người</span>
                 </div>
                 <div id="voter-options-results" class="space-y-3"></div>
+                <div id="voter-nonvoters-box" class="hidden mt-4 pt-3 border-t border-slate-200">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-rose-700 mb-1.5">Chưa biểu quyết (<span id="voter-nonvoters-count">0</span>)</p>
+                  <div id="voter-nonvoters-list" class="flex flex-wrap gap-1"></div>
+                </div>
               </div>
             </div>
 
             <div id="voter-state-summary" class="hidden animate-pop-in space-y-3">
-              <div id="voter-summary-leaderboard" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+              <div id="voter-summary-categories" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
             </div>
           </div>
         </div>
@@ -346,6 +366,47 @@
       </div>
     </section>
   </main>
+
+  <!-- Modal Quản lý Danh sách tên (Roster) -->
+  <div id="roster-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeRosterModal()">
+    <div class="bg-white rounded-3xl p-6 max-w-2xl w-full shadow-xl animate-pop-in flex flex-col max-h-[88vh]">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Quản lý danh sách tên</h3>
+          <p class="text-xs text-slate-500">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1"></span>Xanh lá: Đã chọn &nbsp;•&nbsp;
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 mr-1"></span>Đỏ: Chưa chọn
+          </p>
+        </div>
+        <button onclick="closeRosterModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 mb-4 space-y-2">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600">Nhập thêm nhiều tên (mỗi dòng 1 tên)</label>
+        <textarea id="roster-bulk-input" rows="3" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;Lê Hoàng Cường" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-semibold text-slate-600">
+            Tổng: <strong id="roster-total-stat">0</strong> •
+            <span class="text-emerald-700">Đã chọn: <strong id="roster-claimed-stat">0</strong></span> •
+            <span class="text-rose-600">Chưa chọn: <strong id="roster-unclaimed-stat">0</strong></span>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="resetAllRosterClaims()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">Mở khóa tất cả tên</button>
+            <button onclick="addBulkRosterNames()" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm vào danh sách
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <input id="roster-admin-search" type="text" oninput="renderRosterAdminList()" placeholder="Tìm tên trong danh sách..." class="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs sm:text-sm outline-none" />
+        <button onclick="clearAllRoster()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">Xóa hết danh sách</button>
+      </div>
+
+      <div id="roster-admin-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1"></div>
+    </div>
+  </div>
 
   <!-- Modal xác nhận dùng chung -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeConfirmModal()">
@@ -488,13 +549,24 @@
     const STORAGE_KEY_STATE = 'live_voting_rtdb_state';
     const STORAGE_KEY_FB_CONFIG = 'live_voting_rtdb_fb_config';
     const STORAGE_KEY_PUBLIC_URL = 'live_voting_rtdb_public_url';
+    const STORAGE_KEY_VOTER_ID = 'live_voting_rtdb_voter_id';
     const STORAGE_KEY_VOTER_NAME = 'live_voting_rtdb_voter_name';
     const STORAGE_KEY_ADMIN_PIN = 'live_voting_rtdb_admin_pin';
+    const STORAGE_KEY_DEVICE_ID = 'live_voting_rtdb_device_id';
 
     const memoryStorage = {};
     const safeGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return memoryStorage[k] || null; } };
     const safeSet = (k, v) => { memoryStorage[k] = v; try { localStorage.setItem(k, v); } catch (e) {} };
     const safeRemove = (k) => { delete memoryStorage[k]; try { localStorage.removeItem(k); } catch (e) {} };
+
+    function getDeviceId() {
+      let id = safeGet(STORAGE_KEY_DEVICE_ID);
+      if (!id) {
+        id = 'dev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+        safeSet(STORAGE_KEY_DEVICE_ID, id);
+      }
+      return id;
+    }
 
     let bc = null;
     try { if (typeof BroadcastChannel !== 'undefined') bc = new BroadcastChannel('live_voting_rtdb_channel'); } catch (e) {}
@@ -515,6 +587,442 @@
       });
     }
 
+    // ===== STATE =====
+    let sessionState = { activePollId: 'poll-1', status: 'voting', resetVersion: 1, seq: 0, pollVersions: {} };
+    let polls = getDefaultPolls();
+    let allVotes = [];
+    let roster = []; // [{ id, name, claimed: false, claimedBy: '', createdAt }]
+    let openSummaryCategories = {}; // { [categoryKey]: boolean }
+    let isCloudConnected = false, fbApp = null, rtdb = null, listeners = [];
+
+    function getDefaultPolls() {
+      const now = Date.now();
+      return [
+        { id: 'poll-1', section: 'I. Về công tác quản lý:', question: 'Quản lý cần chặt chẽ hơn.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 0, createdAt: now - 4000 },
+        { id: 'poll-2', section: 'I. Về công tác quản lý:', question: 'Cần thường xuyên kiểm tra xử lý các trường hợp vi phạm.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 1, createdAt: now - 3000 },
+        { id: 'poll-3', section: 'II. Về công tác giảng dạy:', question: 'Cần nâng cấp phương pháp giảng dạy.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 2, createdAt: now - 2000 },
+        { id: 'poll-4', section: 'II. Về công tác giảng dạy:', question: 'Cần chú ý và giúp đỡ các học sinh khó khăn.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 3, createdAt: now - 1000 }
+      ];
+    }
+
+    const normalizeStr = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
+    const countWords = (t) => (!t ? 0 : t.trim().split(/\s+/).filter(Boolean).length);
+    const escapeHtml = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const escapeJsAttr = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const getActivePoll = () => (!polls.length ? null : polls.find(p => p.id === sessionState.activePollId) || polls[0]);
+    const getPollOptions = (p) => (p && Array.isArray(p.options) && p.options.length ? p.options : ['Tán thành', 'Không tán thành']);
+    const getPrimaryOptionIndex = (p) => {
+      if (!p) return 0;
+      const opts = getPollOptions(p), idx = Number(p.primaryOptionIndex);
+      return (!Number.isNaN(idx) && idx >= 0 && idx < opts.length) ? idx : 0;
+    };
+    const getPollSection = (p) => (p && typeof p.section === 'string' ? p.section.trim() : '');
+    const getPollRoundVersion = (p) => {
+      if (!p) return 1;
+      const map = (sessionState && sessionState.pollVersions && typeof sessionState.pollVersions === 'object') ? sessionState.pollVersions : {};
+      const v = Number(map[p.id] ?? p.roundVersion ?? 1);
+      return Number.isFinite(v) && v >= 1 ? v : 1;
+    };
+    const getVotesForPollRound = (p) => {
+      if (!p) return [];
+      const roundVer = getPollRoundVersion(p);
+      return allVotes.filter(v => v && v.pollId === p.id && Number(v.roundVersion ?? 1) === roundVer);
+    };
+    const getAgreeCountForPoll = (p) => {
+      if (!p) return 0;
+      const primaryIdx = getPrimaryOptionIndex(p);
+      return getVotesForPollRound(p).filter(v => Number(v.optionIndex) === primaryIdx).length;
+    };
+
+    // Tính kết quả chi tiết dựa trên danh sách tên (nếu có roster)
+    function getPollResultStats(p) {
+      if (!p) return { counts: [], votedCount: 0, nonVoters: [], nonVoterCount: 0, denominator: 0 };
+      const opts = getPollOptions(p);
+      const pollVotes = getVotesForPollRound(p);
+      const counts = opts.map((label, idx) => ({
+        label,
+        idx,
+        count: pollVotes.filter(v => Number(v.optionIndex) === idx).length
+      }));
+      const votedCount = counts.reduce((s, o) => s + o.count, 0);
+
+      let nonVoters = [];
+      let denominator = votedCount;
+      if (roster.length > 0) {
+        const votedIds = new Set(pollVotes.map(v => v.rosterId).filter(Boolean));
+        const votedNames = new Set(pollVotes.map(v => (v.voterName || '').trim().toLowerCase()));
+        nonVoters = roster.filter(r => !votedIds.has(r.id) && !votedNames.has((r.name || '').trim().toLowerCase()));
+        denominator = roster.length;
+      }
+      return { counts, votedCount, nonVoters, nonVoterCount: nonVoters.length, denominator };
+    }
+
+    function renderOptionBreakdown(containerEl, poll, compact = false, includeNonVote = false, prefix = 'host') {
+      if (!containerEl || !poll) return 0;
+      const stats = getPollResultStats(poll);
+      const denom = stats.denominator > 0 ? stats.denominator : 0;
+      const barColors = ['bg-emerald-500', 'bg-rose-500', 'bg-indigo-500', 'bg-amber-500', 'bg-cyan-500', 'bg-purple-500'];
+      const textColors = ['text-emerald-700', 'text-rose-700', 'text-indigo-700', 'text-amber-700', 'text-cyan-700', 'text-purple-700'];
+
+      let html = stats.counts.map((item, i) => {
+        const pct = denom > 0 ? Math.round((item.count / denom) * 100) : 0;
+        const barColor = barColors[i % barColors.length];
+        const textColor = textColors[i % textColors.length];
+        return `<div class="${compact ? 'space-y-1.5' : 'space-y-2'}">
+          <div class="flex items-center justify-between gap-3">
+            <span class="${compact ? 'text-sm' : 'text-base sm:text-lg'} font-bold text-slate-900 break-words">${escapeHtml(item.label)}</span>
+            <span class="${compact ? 'text-sm' : 'text-base sm:text-lg'} font-black ${textColor} shrink-0">${item.count} người <span class="text-xs font-semibold text-slate-500">(${pct}%)</span></span>
+          </div>
+          <div class="w-full ${compact ? 'h-3' : 'h-4'} bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+          </div>
+        </div>`;
+      }).join('');
+
+      if (includeNonVote && roster.length > 0) {
+        const nvPct = denom > 0 ? Math.round((stats.nonVoterCount / denom) * 100) : 0;
+        html += `<div class="${compact ? 'space-y-1.5 pt-2 border-t border-dashed border-slate-200' : 'space-y-2 pt-3 border-t border-dashed border-slate-200'}">
+          <div class="flex items-center justify-between gap-3">
+            <span class="${compact ? 'text-sm' : 'text-base sm:text-lg'} font-bold text-slate-600 break-words">Không biểu quyết</span>
+            <span class="${compact ? 'text-sm' : 'text-base sm:text-lg'} font-black text-slate-600 shrink-0">${stats.nonVoterCount} người <span class="text-xs font-semibold text-slate-500">(${nvPct}%)</span></span>
+          </div>
+          <div class="w-full ${compact ? 'h-3' : 'h-4'} bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-slate-400 rounded-full transition-all duration-500" style="width: ${nvPct}%"></div>
+          </div>
+        </div>`;
+      }
+
+      containerEl.innerHTML = html;
+
+      // Hiện danh sách tên những người chưa biểu quyết
+      const nvBox = document.getElementById(`${prefix}-nonvoters-box`);
+      const nvCount = document.getElementById(`${prefix}-nonvoters-count`);
+      const nvList = document.getElementById(`${prefix}-nonvoters-list`);
+      if (nvBox && nvCount && nvList) {
+        if (includeNonVote && roster.length > 0 && stats.nonVoterCount > 0) {
+          nvBox.classList.remove('hidden');
+          nvCount.textContent = stats.nonVoterCount;
+          nvList.innerHTML = stats.nonVoters.map(r =>
+            `<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">${escapeHtml(r.name)}</span>`
+          ).join('');
+        } else {
+          nvBox.classList.add('hidden');
+        }
+      }
+      return denom;
+    }
+
+    // ===== QUẢN LÝ DANH SÁCH TÊN (ROSTER) =====
+    function openRosterModal() {
+      renderRosterAdminList();
+      document.getElementById('roster-modal').classList.remove('hidden');
+      refreshIconsIfNeeded('modal-roster');
+    }
+    const closeRosterModal = () => document.getElementById('roster-modal').classList.add('hidden');
+
+    function addBulkRosterNames() {
+      const inp = document.getElementById('roster-bulk-input');
+      const lines = (inp.value || '').split(/\r?\n/).map(s => s.trim().replace(/\s+/g, ' ')).filter(Boolean);
+      if (!lines.length) return showToast('Vui lòng nhập ít nhất 1 tên.', 'error');
+      const existingLower = new Set(roster.map(r => r.name.toLowerCase()));
+      let added = 0;
+      const updates = {};
+      lines.forEach((name, idx) => {
+        if (existingLower.has(name.toLowerCase())) return;
+        existingLower.add(name.toLowerCase());
+        const id = 'r-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 5);
+        const rec = { id, name, claimed: false, claimedBy: '', createdAt: Date.now() + idx };
+        roster.push(rec);
+        updates[id] = rec;
+        added++;
+      });
+      inp.value = '';
+      if (!added) return showToast('Các tên này đều đã có trong danh sách.', 'info');
+      saveLocalState();
+      renderRosterAdminList();
+      renderUI();
+      showToast(`Đã thêm ${added} tên mới!`, 'success');
+      if (isCloudConnected && rtdb) getRosterRef().update(updates).catch(() => {});
+    }
+
+    function updateRosterName(id, newVal) {
+      const rec = roster.find(r => r.id === id);
+      const clean = (newVal || '').trim().replace(/\s+/g, ' ');
+      if (!rec || !clean) return;
+      rec.name = clean;
+      if (safeGet(STORAGE_KEY_VOTER_ID) === id) safeSet(STORAGE_KEY_VOTER_NAME, clean);
+      saveLocalState();
+      renderUI();
+      showToast('Đã sửa tên!', 'success');
+      if (isCloudConnected && rtdb) getRosterRef().child(id).update({ name: clean }).catch(() => {});
+    }
+
+    function releaseRosterClaim(id) {
+      const rec = roster.find(r => r.id === id);
+      if (!rec) return;
+      rec.claimed = false;
+      rec.claimedBy = '';
+      if (safeGet(STORAGE_KEY_VOTER_ID) === id) {
+        safeRemove(STORAGE_KEY_VOTER_ID);
+        safeRemove(STORAGE_KEY_VOTER_NAME);
+      }
+      saveLocalState();
+      renderRosterAdminList();
+      renderUI();
+      showToast(`Đã mở khóa tên "${rec.name}"!`, 'info');
+      if (isCloudConnected && rtdb) getRosterRef().child(id).update({ claimed: false, claimedBy: '' }).catch(() => {});
+    }
+
+    function resetAllRosterClaims() {
+      if (!roster.length) return;
+      openConfirmModal('Mở khóa tất cả tên?', 'Tất cả tên sẽ chuyển về trạng thái chưa chọn (màu đỏ).', () => {
+        const updates = {};
+        roster.forEach(r => {
+          r.claimed = false;
+          r.claimedBy = '';
+          updates[`${r.id}/claimed`] = false;
+          updates[`${r.id}/claimedBy`] = '';
+        });
+        safeRemove(STORAGE_KEY_VOTER_ID);
+        safeRemove(STORAGE_KEY_VOTER_NAME);
+        saveLocalState();
+        renderRosterAdminList();
+        renderUI();
+        showToast('Đã mở khóa tất cả tên!', 'info');
+        if (isCloudConnected && rtdb) getRosterRef().update(updates).catch(() => {});
+      }, 'Mở khóa hết');
+    }
+
+    function deleteRosterItem(id) {
+      const rec = roster.find(r => r.id === id);
+      if (!rec) return;
+      openConfirmModal('Xóa tên?', `Bạn có chắc muốn xóa "${rec.name}" khỏi danh sách không?`, () => {
+        roster = roster.filter(r => r.id !== id);
+        if (safeGet(STORAGE_KEY_VOTER_ID) === id) {
+          safeRemove(STORAGE_KEY_VOTER_ID);
+          safeRemove(STORAGE_KEY_VOTER_NAME);
+        }
+        saveLocalState();
+        renderRosterAdminList();
+        renderUI();
+        showToast('Đã xóa tên!', 'info');
+        if (isCloudConnected && rtdb) getRosterRef().child(id).remove().catch(() => {});
+      });
+    }
+
+    function clearAllRoster() {
+      if (!roster.length) return showToast('Danh sách đang trống.', 'info');
+      openConfirmModal('Xóa toàn bộ danh sách tên?', `Bạn có chắc muốn xóa TOÀN BỘ ${roster.length} tên không?`, () => {
+        roster = [];
+        safeRemove(STORAGE_KEY_VOTER_ID);
+        safeRemove(STORAGE_KEY_VOTER_NAME);
+        saveLocalState();
+        renderRosterAdminList();
+        renderUI();
+        showToast('Đã xóa toàn bộ danh sách tên!', 'info');
+        if (isCloudConnected && rtdb) getRosterRef().remove().catch(() => {});
+      }, 'Xóa tất cả');
+    }
+
+    function renderRosterAdminList() {
+      const listEl = document.getElementById('roster-admin-list');
+      if (!listEl) return;
+      const total = roster.length;
+      const claimed = roster.filter(r => r.claimed).length;
+      document.getElementById('roster-total-stat').textContent = total;
+      document.getElementById('roster-claimed-stat').textContent = claimed;
+      document.getElementById('roster-unclaimed-stat').textContent = total - claimed;
+      const hdr = document.getElementById('roster-count-header');
+      if (hdr) hdr.textContent = `${claimed}/${total}`;
+
+      const q = normalizeStr((document.getElementById('roster-admin-search')?.value) || '');
+      const filtered = roster.filter(r => !q || normalizeStr(r.name).includes(q));
+      if (!filtered.length) {
+        listEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Chưa có tên nào trong danh sách.</p>';
+        return;
+      }
+      listEl.innerHTML = filtered.map((r, idx) => {
+        const bgClass = r.claimed ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50 border-rose-200';
+        const dotClass = r.claimed ? 'bg-emerald-500' : 'bg-rose-500';
+        const badgeHtml = r.claimed
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 shrink-0">Đã chọn</span>`
+          : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-200 text-rose-900 shrink-0">Chưa chọn</span>`;
+        return `<div class="p-2 rounded-xl border ${bgClass} flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full ${dotClass} shrink-0"></span>
+          <input type="text" value="${escapeHtml(r.name)}" onchange="updateRosterName('${r.id}', this.value)" class="flex-1 bg-transparent text-sm font-semibold text-slate-900 outline-none focus:bg-white focus:px-2 focus:rounded-lg min-w-0" />
+          ${badgeHtml}
+          ${r.claimed ? `<button onclick="releaseRosterClaim('${r.id}')" title="Mở khóa để người khác chọn lại" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold shrink-0">Nhả</button>` : ''}
+          <button onclick="deleteRosterItem('${r.id}')" title="Xóa tên" class="p-1.5 rounded-lg bg-white hover:bg-rose-100 text-rose-600 border border-rose-200 shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>`;
+      }).join('');
+      lastIconSig = '';
+      refreshIconsIfNeeded('roster-list-' + filtered.length + '-' + claimed);
+    }
+
+    // ===== NGƯỜI THAM GIA CHỌN TÊN TỪ DANH SÁCH =====
+    const getVoterId = () => (safeGet(STORAGE_KEY_VOTER_ID) || '').trim();
+    const getVoterName = () => {
+      const id = getVoterId();
+      if (id) {
+        const found = roster.find(r => r.id === id);
+        if (found) return found.name;
+      }
+      return (safeGet(STORAGE_KEY_VOTER_NAME) || '').trim();
+    };
+
+    function renderVoterNameSearch() {
+      const container = document.getElementById('voter-name-suggestions');
+      const emptyBox = document.getElementById('voter-roster-empty');
+      if (!container || !emptyBox) return;
+
+      if (!roster.length) {
+        emptyBox.classList.remove('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      emptyBox.classList.add('hidden');
+      const q = normalizeStr(document.getElementById('voter-name-search')?.value || '');
+      const matches = roster.filter(r => !q || normalizeStr(r.name).includes(q));
+      if (!matches.length) {
+        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Không tìm thấy tên phù hợp trong danh sách.</p>';
+        return;
+      }
+      container.innerHTML = matches.map(r => {
+        if (r.claimed) {
+          return `<div class="w-full px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-800 flex items-center justify-between gap-2 opacity-75 cursor-not-allowed">
+            <span class="font-semibold text-sm truncate">${escapeHtml(r.name)}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 shrink-0">Đã có người chọn</span>
+          </div>`;
+        }
+        return `<button type="button" onclick="selectVoterFromRoster('${r.id}')" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-slate-900 flex items-center justify-between gap-2 transition text-left">
+          <span class="font-bold text-sm truncate">${escapeHtml(r.name)}</span>
+          <span class="text-[11px] font-bold text-indigo-600 shrink-0">Chọn →</span>
+        </button>`;
+      }).join('');
+    }
+
+    function selectVoterFromRoster(rosterId) {
+      if (getVoterId()) return showToast('Bạn đã chọn tên rồi, không thể thay đổi!', 'info');
+      const rec = roster.find(r => r.id === rosterId);
+      if (!rec) return;
+      if (rec.claimed) return showToast('Tên này đã có người chọn!', 'error');
+
+      const devId = getDeviceId();
+      if (isCloudConnected && rtdb) {
+        getRosterRef().child(rosterId).transaction(current => {
+          if (!current) return current;
+          if (current.claimed && current.claimedBy !== devId) return; // Abort
+          current.claimed = true;
+          current.claimedBy = devId;
+          return current;
+        }, (err, committed) => {
+          if (err || !committed) {
+            return showToast('Tên này vừa có người khác chọn mất rồi!', 'error');
+          }
+          rec.claimed = true;
+          rec.claimedBy = devId;
+          safeSet(STORAGE_KEY_VOTER_ID, rec.id);
+          safeSet(STORAGE_KEY_VOTER_NAME, rec.name);
+          saveLocalState();
+          renderUI();
+          showToast(`Đã chọn: ${rec.name}`, 'success');
+        });
+      } else {
+        rec.claimed = true;
+        rec.claimedBy = devId;
+        safeSet(STORAGE_KEY_VOTER_ID, rec.id);
+        safeSet(STORAGE_KEY_VOTER_NAME, rec.name);
+        saveLocalState();
+        renderUI();
+        showToast(`Đã chọn: ${rec.name}`, 'success');
+      }
+    }
+
+    // ===== BẢNG TỔNG KẾT PHÂN LOẠI THEO PHƯƠNG ÁN (>= 50%) =====
+    function toggleSummaryCategory(key) {
+      openSummaryCategories[key] = !openSummaryCategories[key];
+      renderUI();
+    }
+
+    function renderSummaryCategoriesInto(containerEl, compact = false) {
+      if (!containerEl) return;
+      const optionLabels = [];
+      polls.forEach(p => {
+        getPollOptions(p).forEach(opt => {
+          if (!optionLabels.includes(opt)) optionLabels.push(opt);
+        });
+      });
+
+      const buckets = {};
+      optionLabels.forEach(label => { buckets[label] = []; });
+      if (roster.length > 0) buckets['Không biểu quyết'] = [];
+      const undecidedKey = 'Chưa có phương án đạt ≥ 50%';
+      buckets[undecidedKey] = [];
+
+      polls.forEach(p => {
+        const stats = getPollResultStats(p);
+        const denom = stats.denominator;
+        let matchedAny = false;
+        if (denom > 0) {
+          stats.counts.forEach(c => {
+            const pct = (c.count / denom) * 100;
+            if (pct >= 50) {
+              if (!buckets[c.label]) buckets[c.label] = [];
+              buckets[c.label].push({ poll: p, count: c.count, pct: Math.round(pct), denom });
+              matchedAny = true;
+            }
+          });
+          if (roster.length > 0) {
+            const nvPct = (stats.nonVoterCount / denom) * 100;
+            if (nvPct >= 50) {
+              buckets['Không biểu quyết'].push({ poll: p, count: stats.nonVoterCount, pct: Math.round(nvPct), denom });
+              matchedAny = true;
+            }
+          }
+        }
+        if (!matchedAny) {
+          buckets[undecidedKey].push({ poll: p, count: 0, pct: 0, denom });
+        }
+      });
+
+      const keys = Object.keys(buckets).filter(k => k !== undecidedKey || buckets[k].length > 0);
+      const colors = [
+        'border-emerald-200 bg-emerald-50/70 text-emerald-900',
+        'border-rose-200 bg-rose-50/70 text-rose-900',
+        'border-indigo-200 bg-indigo-50/70 text-indigo-900',
+        'border-amber-200 bg-amber-50/70 text-amber-900',
+        'border-slate-300 bg-slate-100 text-slate-800'
+      ];
+
+      containerEl.innerHTML = keys.map((key, idx) => {
+        const items = buckets[key] || [];
+        const isOpen = Boolean(openSummaryCategories[key]);
+        const cClass = key === 'Không biểu quyết' ? 'border-slate-300 bg-slate-100 text-slate-800' : (key === undecidedKey ? 'border-amber-200 bg-amber-50 text-amber-900' : colors[idx % colors.length]);
+        const itemsHtml = isOpen ? (items.length ? items.map((entry, i) => {
+          const sec = getPollSection(entry.poll);
+          const statText = key === undecidedKey ? 'Chưa đạt 50%' : `${entry.count}/${entry.denom} (${entry.pct}%)`;
+          return `<div class="p-3 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              ${sec ? `<span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 block">${escapeHtml(sec)}</span>` : ''}
+              <p class="${compact ? 'text-xs' : 'text-sm'} font-bold text-slate-900 leading-snug">${i + 1}. ${escapeHtml(entry.poll.question)}</p>
+            </div>
+            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 shrink-0">${statText}</span>
+          </div>`;
+        }).join('') : `<p class="text-xs text-slate-500 italic px-2 py-1">Không có ý kiến nào đạt ≥ 50% cho mục này.</p>`) : '';
+
+        return `<div class="rounded-2xl border ${cClass} overflow-hidden">
+          <button type="button" onclick="toggleSummaryCategory('${escapeJsAttr(key)}')" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left font-extrabold text-sm sm:text-base">
+            <span class="truncate">${escapeHtml(key)}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-white/80 text-slate-900 border border-black/10">${items.length} ý kiến</span>
+              <i data-lucide="${isOpen ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i>
+            </div>
+          </button>
+          ${isOpen ? `<div class="p-3 pt-0 space-y-2">${itemsHtml}</div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
     // ===== MODAL XÁC NHẬN DÙNG CHUNG =====
     let pendingConfirmAction = null;
     function openConfirmModal(title, msg, actionFn, okLabel = 'Xóa ngay') {
@@ -525,15 +1033,8 @@
       document.getElementById('confirm-modal').classList.remove('hidden');
       refreshIconsIfNeeded('modal-confirm');
     }
-    function closeConfirmModal() {
-      pendingConfirmAction = null;
-      document.getElementById('confirm-modal').classList.add('hidden');
-    }
-    function runConfirmModalAction() {
-      const fn = pendingConfirmAction;
-      closeConfirmModal();
-      if (typeof fn === 'function') fn();
-    }
+    function closeConfirmModal() { pendingConfirmAction = null; document.getElementById('confirm-modal').classList.add('hidden'); }
+    function runConfirmModalAction() { const fn = pendingConfirmAction; closeConfirmModal(); if (typeof fn === 'function') fn(); }
 
     // ===== ĐỔI TÊN ĐỀ MỤC =====
     let renamingOldSection = '';
@@ -544,10 +1045,7 @@
       document.getElementById('section-rename-modal').classList.remove('hidden');
       setTimeout(() => inp.focus(), 50);
     }
-    function closeRenameSectionModal() {
-      renamingOldSection = '';
-      document.getElementById('section-rename-modal').classList.add('hidden');
-    }
+    function closeRenameSectionModal() { renamingOldSection = ''; document.getElementById('section-rename-modal').classList.add('hidden'); }
     function confirmRenameSection() {
       const newName = (document.getElementById('rename-section-input').value || '').trim();
       const targetPolls = polls.filter(p => (p.section || '').trim() === (renamingOldSection === 'Chưa phân đề mục' ? '' : renamingOldSection));
@@ -571,10 +1069,7 @@
       document.getElementById('add-to-section-modal').classList.remove('hidden');
       setTimeout(() => inp.focus(), 50);
     }
-    function closeAddToSectionModal() {
-      targetSectionForAdd = '';
-      document.getElementById('add-to-section-modal').classList.add('hidden');
-    }
+    function closeAddToSectionModal() { targetSectionForAdd = ''; document.getElementById('add-to-section-modal').classList.add('hidden'); }
     function confirmAddToSection() {
       const inp = document.getElementById('add-to-section-input');
       const t = (inp.value || '').trim();
@@ -615,9 +1110,7 @@
     }
 
     let isPseudoFullscreen = false;
-    function isFullscreenActive() {
-      return Boolean(document.fullscreenElement || document.webkitFullscreenElement || isPseudoFullscreen);
-    }
+    function isFullscreenActive() { return Boolean(document.fullscreenElement || document.webkitFullscreenElement || isPseudoFullscreen); }
     function syncFullscreenUI() {
       const active = isFullscreenActive();
       const card = document.getElementById('host-stage-card');
@@ -648,99 +1141,6 @@
     document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isPseudoFullscreen) { isPseudoFullscreen = false; syncFullscreenUI(); } });
 
-    const getVoterName = () => (safeGet(STORAGE_KEY_VOTER_NAME) || '').trim();
-    function saveVoterName() {
-      const input = document.getElementById('voter-name-input');
-      const err = document.getElementById('voter-name-error');
-      const name = (input.value || '').trim().replace(/\s+/g, ' ');
-      if (name.length < 2) { err.classList.remove('hidden'); input.focus(); return; }
-      err.classList.add('hidden');
-      safeSet(STORAGE_KEY_VOTER_NAME, name);
-      renderUI();
-      showToast(`Xin chào ${name}!`, 'success');
-    }
-    function resetVoterName() {
-      safeRemove(STORAGE_KEY_VOTER_NAME);
-      const input = document.getElementById('voter-name-input');
-      if (input) input.value = '';
-      renderUI();
-      if (input) input.focus();
-    }
-
-    function getDefaultPolls() {
-      const now = Date.now();
-      return [
-        { id: 'poll-1', section: 'I. Về công tác quản lý:', question: 'Quản lý cần chặt chẽ hơn.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 0, createdAt: now - 4000 },
-        { id: 'poll-2', section: 'I. Về công tác quản lý:', question: 'Cần thường xuyên kiểm tra xử lý các trường hợp vi phạm.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 1, createdAt: now - 3000 },
-        { id: 'poll-3', section: 'II. Về công tác giảng dạy:', question: 'Cần nâng cấp phương pháp giảng dạy.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 2, createdAt: now - 2000 },
-        { id: 'poll-4', section: 'II. Về công tác giảng dạy:', question: 'Cần chú ý và giúp đỡ các học sinh khó khăn.', options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 3, createdAt: now - 1000 }
-      ];
-    }
-
-    let sessionState = { activePollId: 'poll-1', status: 'voting', resetVersion: 1, seq: 0, pollVersions: {} };
-    let polls = getDefaultPolls();
-    let allVotes = [];
-    let isCloudConnected = false, fbApp = null, rtdb = null, listeners = [];
-
-    const countWords = (t) => (!t ? 0 : t.trim().split(/\s+/).filter(Boolean).length);
-    const escapeHtml = (s) => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    const escapeJsAttr = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    const getActivePoll = () => (!polls.length ? null : polls.find(p => p.id === sessionState.activePollId) || polls[0]);
-    const getPollOptions = (p) => (p && Array.isArray(p.options) && p.options.length ? p.options : ['Tán thành', 'Không tán thành']);
-    const getPrimaryOptionIndex = (p) => {
-      if (!p) return 0;
-      const opts = getPollOptions(p), idx = Number(p.primaryOptionIndex);
-      return (!Number.isNaN(idx) && idx >= 0 && idx < opts.length) ? idx : 0;
-    };
-    const getPollSection = (p) => (p && typeof p.section === 'string' ? p.section.trim() : '');
-    const getPollRoundVersion = (p) => {
-      if (!p) return 1;
-      const map = (sessionState && sessionState.pollVersions && typeof sessionState.pollVersions === 'object') ? sessionState.pollVersions : {};
-      const v = Number(map[p.id] ?? p.roundVersion ?? 1);
-      return Number.isFinite(v) && v >= 1 ? v : 1;
-    };
-    const getVotesForPollRound = (p) => {
-      if (!p) return [];
-      const roundVer = getPollRoundVersion(p);
-      return allVotes.filter(v => v && v.pollId === p.id && Number(v.roundVersion ?? 1) === roundVer);
-    };
-    const getAgreeCountForPoll = (p) => {
-      if (!p) return 0;
-      const primaryIdx = getPrimaryOptionIndex(p);
-      return getVotesForPollRound(p).filter(v => Number(v.optionIndex) === primaryIdx).length;
-    };
-    const getOptionCountsForPoll = (p) => {
-      if (!p) return [];
-      const opts = getPollOptions(p);
-      const pollVotes = getVotesForPollRound(p);
-      return opts.map((label, idx) => ({
-        label,
-        idx,
-        count: pollVotes.filter(v => Number(v.optionIndex) === idx).length
-      }));
-    };
-    function renderOptionBreakdown(containerEl, poll, compact = false) {
-      if (!containerEl || !poll) return 0;
-      const counts = getOptionCountsForPoll(poll);
-      const total = counts.reduce((sum, item) => sum + item.count, 0);
-      const barColors = ['bg-emerald-500', 'bg-rose-500', 'bg-indigo-500', 'bg-amber-500', 'bg-cyan-500', 'bg-purple-500'];
-      const textColors = ['text-emerald-700', 'text-rose-700', 'text-indigo-700', 'text-amber-700', 'text-cyan-700', 'text-purple-700'];
-      containerEl.innerHTML = counts.map((item, i) => {
-        const pct = total > 0 ? Math.round((item.count / total) * 100) : 0;
-        const barColor = barColors[i % barColors.length];
-        const textColor = textColors[i % textColors.length];
-        return `<div class="${compact ? 'space-y-1.5' : 'space-y-2'}">
-          <div class="flex items-center justify-between gap-3">
-            <span class="${compact ? 'text-sm' : 'text-base sm:text-lg'} font-bold text-slate-900 break-words">${escapeHtml(item.label)}</span>
-            <span class="${compact ? 'text-sm' : 'text-base sm:text-lg'} font-black ${textColor} shrink-0">${item.count} người <span class="text-xs font-semibold text-slate-500">(${pct}%)</span></span>
-          </div>
-          <div class="w-full ${compact ? 'h-3' : 'h-4'} bg-slate-100 rounded-full overflow-hidden">
-            <div class="h-full ${barColor} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
-          </div>
-        </div>`;
-      }).join('');
-      return total;
-    }
     const getVotedKey = (pollId, ver) => {
       const p = polls.find(item => item.id === pollId);
       const roundVer = ver !== undefined ? ver : getPollRoundVersion(p);
@@ -751,10 +1151,7 @@
       const dl = document.getElementById('section-suggestions');
       if (!dl) return;
       const seen = [];
-      polls.forEach(p => {
-        const sec = getPollSection(p);
-        if (sec && !seen.includes(sec)) seen.push(sec);
-      });
+      polls.forEach(p => { const sec = getPollSection(p); if (sec && !seen.includes(sec)) seen.push(sec); });
       dl.innerHTML = seen.map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
     }
 
@@ -766,6 +1163,7 @@
           if (Array.isArray(parsed.polls)) polls = parsed.polls;
           if (parsed.sessionState) sessionState = Object.assign({}, sessionState, parsed.sessionState);
           if (Array.isArray(parsed.allVotes)) allVotes = parsed.allVotes;
+          if (Array.isArray(parsed.roster)) roster = parsed.roster;
         }
       } catch (e) {}
       polls.sort((a, b) => (a.order ?? a.createdAt ?? 0) - (b.order ?? b.createdAt ?? 0));
@@ -774,14 +1172,14 @@
 
     function saveLocalState(broadcast = true) {
       try {
-        safeSet(STORAGE_KEY_STATE, JSON.stringify({ sessionState, polls, allVotes }));
-        if (broadcast && bc) bc.postMessage({ type: 'SYNC', payload: { sessionState, polls, allVotes } });
+        safeSet(STORAGE_KEY_STATE, JSON.stringify({ sessionState, polls, allVotes, roster }));
+        if (broadcast && bc) bc.postMessage({ type: 'SYNC', payload: { sessionState, polls, allVotes, roster } });
       } catch (e) {}
     }
 
     if (bc) bc.onmessage = (e) => {
       if (isCloudConnected || !e.data || e.data.type !== 'SYNC') return;
-      ({ sessionState = sessionState, polls = polls, allVotes = allVotes } = e.data.payload || {});
+      ({ sessionState = sessionState, polls = polls, allVotes = allVotes, roster = roster } = e.data.payload || {});
       scheduleRenderUI();
     };
 
@@ -854,42 +1252,29 @@
         return true;
       });
       if (!targets.length) return showToast('Không có phiếu nào để xóa.', 'info');
-      openConfirmModal(
-        'Xóa phiếu biểu quyết?',
-        `Bạn có chắc muốn xóa ${targets.length} phiếu biểu quyết đang hiển thị không?`,
-        () => {
-          const targetIds = new Set(targets.map(t => t.id));
-          allVotes = allVotes.filter(v => v && !targetIds.has(v.id));
-          targets.forEach(t => { if (t && t.pollId) safeRemove(getVotedKey(t.pollId, Number(t.roundVersion || 1))); });
-          saveLocalState();
-          renderVoteLog();
-          renderUI();
-          showToast(`Đã xóa ${targets.length} phiếu biểu quyết!`, 'info');
-          if (isCloudConnected && rtdb) {
-            const updates = {};
-            targets.forEach(t => { if (t && t.id) updates[t.id] = null; });
-            getVotesRef().update(updates).catch(() => {});
-          }
+      openConfirmModal('Xóa phiếu biểu quyết?', `Bạn có chắc muốn xóa ${targets.length} phiếu đang hiển thị không?`, () => {
+        const targetIds = new Set(targets.map(t => t.id));
+        allVotes = allVotes.filter(v => v && !targetIds.has(v.id));
+        targets.forEach(t => { if (t && t.pollId) safeRemove(getVotedKey(t.pollId, Number(t.roundVersion || 1))); });
+        saveLocalState(); renderVoteLog(); renderUI();
+        showToast(`Đã xóa ${targets.length} phiếu!`, 'info');
+        if (isCloudConnected && rtdb) {
+          const updates = {}; targets.forEach(t => { if (t && t.id) updates[t.id] = null; });
+          getVotesRef().update(updates).catch(() => {});
         }
-      );
+      });
     }
 
     function deleteVote(voteId) {
       if (!voteId) return;
-      openConfirmModal(
-        'Xóa phiếu bầu?',
-        'Bạn có chắc muốn xóa phiếu biểu quyết này không?',
-        () => {
-          const target = allVotes.find(v => v && v.id === voteId);
-          allVotes = allVotes.filter(v => v && v.id !== voteId);
-          if (target && target.pollId) safeRemove(getVotedKey(target.pollId, Number(target.roundVersion || 1)));
-          saveLocalState();
-          renderVoteLog();
-          renderUI();
-          showToast('Đã xóa phiếu biểu quyết!', 'info');
-          if (isCloudConnected && rtdb) getVotesRef().child(voteId).remove().catch(() => {});
-        }
-      );
+      openConfirmModal('Xóa phiếu bầu?', 'Bạn có chắc muốn xóa phiếu biểu quyết này không?', () => {
+        const target = allVotes.find(v => v && v.id === voteId);
+        allVotes = allVotes.filter(v => v && v.id !== voteId);
+        if (target && target.pollId) safeRemove(getVotedKey(target.pollId, Number(target.roundVersion || 1)));
+        saveLocalState(); renderVoteLog(); renderUI();
+        showToast('Đã xóa phiếu!', 'info');
+        if (isCloudConnected && rtdb) getVotesRef().child(voteId).remove().catch(() => {});
+      });
     }
 
     function renderVoteLog() {
@@ -903,10 +1288,7 @@
       }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
       const listEl = document.getElementById('vote-log-list');
-      if (!filtered.length) {
-        listEl.innerHTML = '<p class="text-sm text-slate-500 text-center py-6">Chưa có phiếu bầu nào.</p>';
-        return;
-      }
+      if (!filtered.length) { listEl.innerHTML = '<p class="text-sm text-slate-500 text-center py-6">Chưa có phiếu bầu nào.</p>'; return; }
       listEl.innerHTML = filtered.map(v => {
         const pollIdx = polls.findIndex(p => p.id === v.pollId);
         const timeStr = v.createdAt ? new Date(v.createdAt).toLocaleTimeString('vi-VN') : '';
@@ -917,9 +1299,7 @@
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800">${escapeHtml(v.optionText || 'Phương án ' + (Number(v.optionIndex) + 1))}</span>
-            <button onclick="deleteVote('${escapeHtml(v.id)}')" title="Xóa phiếu" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
+            <button onclick="deleteVote('${escapeHtml(v.id)}')" title="Xóa phiếu" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
           </div>
         </div>`;
       }).join('');
@@ -934,8 +1314,7 @@
         if (document.fullscreenElement || document.webkitFullscreenElement) {
           try { (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); } catch (e) {}
         }
-        isPseudoFullscreen = false;
-        syncFullscreenUI();
+        isPseudoFullscreen = false; syncFullscreenUI();
       }
       document.getElementById('view-host').classList.toggle('hidden', mode !== 'host');
       document.getElementById('view-voter').classList.toggle('hidden', mode !== 'voter');
@@ -950,46 +1329,9 @@
       document.getElementById('conn-text').textContent = cloud ? 'Realtime' : 'Local';
     }
 
-    function renderSummaryInto(containerEl, compact = false) {
-      const badgeColors = ['bg-emerald-50 text-emerald-800 border-emerald-200', 'bg-rose-50 text-rose-800 border-rose-200', 'bg-indigo-50 text-indigo-800 border-indigo-200', 'bg-amber-50 text-amber-800 border-amber-200'];
-      const ranked = polls.map(p => ({
-        poll: p,
-        agreeCount: getAgreeCountForPoll(p),
-        optionCounts: getOptionCountsForPoll(p),
-        wordCount: countWords(p.question)
-      })).sort((a, b) => (b.agreeCount !== a.agreeCount ? b.agreeCount - a.agreeCount : a.wordCount - b.wordCount));
-      containerEl.innerHTML = ranked.map((item, idx) => {
-        const rank = idx + 1;
-        const total = item.optionCounts.reduce((s, o) => s + o.count, 0);
-        const sec = getPollSection(item.poll);
-        const rankClass = rank === 1 ? 'bg-amber-400 text-amber-950' : rank === 2 ? 'bg-slate-300 text-slate-800' : rank === 3 ? 'bg-orange-200 text-orange-900' : 'bg-slate-100 text-slate-600';
-        const breakdownHtml = item.optionCounts.map((o, oi) =>
-          `<span class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full border ${badgeColors[oi % badgeColors.length]}">${escapeHtml(o.label)}: ${o.count}</span>`
-        ).join('');
-        return `<div class="${compact ? 'p-3' : 'p-4'} rounded-2xl border ${rank === 1 ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-slate-200'} shadow-sm space-y-2.5">
-          <div class="flex items-start gap-3 min-w-0">
-            <span class="w-8 h-8 rounded-xl ${rankClass} font-black text-sm flex items-center justify-center shrink-0">${rank}</span>
-            <div class="min-w-0 flex-1">
-              ${sec ? `<span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-indigo-600 block mb-0.5">${escapeHtml(sec)}</span>` : ''}
-              <p class="${compact ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'} font-bold text-slate-900 leading-snug break-words">${escapeHtml(item.poll.question)}</p>
-              <div class="flex flex-wrap items-center gap-2 mt-1">
-                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${item.wordCount} từ</span>
-                <span class="text-[11px] font-semibold text-slate-500">Tổng: ${total} phiếu</span>
-              </div>
-            </div>
-          </div>
-          <div class="flex flex-wrap gap-1.5 pl-11">${breakdownHtml}</div>
-        </div>`;
-      }).join('');
-    }
-
     function renderGroupedPollsList(activePoll) {
       const pollsListEl = document.getElementById('polls-list');
-      if (!polls.length) {
-        pollsListEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-4">Chưa có ý kiến nào.</p>';
-        return;
-      }
-
+      if (!polls.length) { pollsListEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-4">Chưa có ý kiến nào.</p>'; return; }
       const groups = [];
       polls.forEach((p, globalIdx) => {
         const sec = getPollSection(p) || 'Chưa phân đề mục';
@@ -1000,8 +1342,7 @@
 
       pollsListEl.innerHTML = groups.map(group => {
         const itemsHtml = group.items.map((entry, localIdx) => {
-          const p = entry.poll;
-          const i = entry.globalIdx;
+          const p = entry.poll, i = entry.globalIdx;
           const isActive = activePoll && p.id === activePoll.id;
           return `<div class="p-3 rounded-xl border flex items-start justify-between gap-2 ${isActive ? 'bg-indigo-50 border-indigo-300' : 'bg-slate-50 border-slate-200'}">
             <div class="flex-1 min-w-0 cursor-pointer" onclick="selectPoll('${p.id}')">
@@ -1020,14 +1361,8 @@
           <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-indigo-50/70 border border-indigo-100">
             <span class="text-xs font-extrabold text-indigo-900 truncate flex-1">${escapeHtml(group.name)}</span>
             <div class="flex items-center gap-1 shrink-0">
-              <button onclick="openAddToSectionModal('${escapeJsAttr(group.name)}')" title="Thêm ý mới vào đề mục này" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition">
-                <i data-lucide="plus" class="w-3 h-3"></i>
-                Thêm ý
-              </button>
-              <button onclick="openRenameSectionModal('${escapeJsAttr(group.name)}')" title="Sửa tên đề mục" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition">
-                <i data-lucide="pencil" class="w-3 h-3"></i>
-                Sửa
-              </button>
+              <button onclick="openAddToSectionModal('${escapeJsAttr(group.name)}')" title="Thêm ý mới vào đề mục này" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition"><i data-lucide="plus" class="w-3 h-3"></i>Thêm ý</button>
+              <button onclick="openRenameSectionModal('${escapeJsAttr(group.name)}')" title="Sửa tên đề mục" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition"><i data-lucide="pencil" class="w-3 h-3"></i>Sửa</button>
             </div>
           </div>
           <div class="space-y-2 pl-1">${itemsHtml}</div>
@@ -1037,6 +1372,9 @@
 
     function renderUI() {
       updateSectionSuggestions();
+      const hdr = document.getElementById('roster-count-header');
+      if (hdr) hdr.textContent = `${roster.filter(r => r.claimed).length}/${roster.length}`;
+
       const activePoll = getActivePoll(), options = getPollOptions(activePoll), primaryIdx = getPrimaryOptionIndex(activePoll);
       const activeSection = getPollSection(activePoll);
       const questionText = activePoll ? activePoll.question : 'Chưa có ý kiến nào.';
@@ -1044,8 +1382,8 @@
       const pollSig = polls.map(p => `${p.id}:${p.section || ''}:${p.question}:${(p.options || []).join(',')}`).join('|');
 
       if (currentMode === 'host') {
-        document.getElementById('host-eyebrow').textContent = status === 'summary' ? 'TỔNG KẾT XẾP HẠNG' : (activeSection || 'NỘI DUNG BIỂU QUYẾT');
-        document.getElementById('host-display-question').textContent = status === 'summary' ? 'Bảng tổng kết toàn bộ cuộc biểu quyết' : questionText;
+        document.getElementById('host-eyebrow').textContent = status === 'summary' ? 'TỔNG KẾT PHÂN LOẠI' : (activeSection || 'NỘI DUNG BIỂU QUYẾT');
+        document.getElementById('host-display-question').textContent = status === 'summary' ? 'Tổng kết & Phân loại theo phương án' : questionText;
         document.getElementById('host-poll-index').textContent = `Ý kiến ${activeIndex >= 0 ? activeIndex + 1 : 0} / ${polls.length}`;
         document.getElementById('btn-prev-poll').disabled = activeIndex <= 0;
         document.getElementById('btn-next-poll').disabled = activeIndex < 0 || activeIndex >= polls.length - 1;
@@ -1054,8 +1392,16 @@
         const badge = document.getElementById('host-status-badge');
         if (status === 'idle') { badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-700 text-slate-200'; badge.textContent = 'Chờ bắt đầu'; document.getElementById('host-state-idle').classList.remove('hidden'); }
         else if (status === 'voting') { badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-500 text-white'; badge.textContent = 'Đang mở biểu quyết'; document.getElementById('host-state-voting').classList.remove('hidden'); }
-        else if (status === 'ended') { badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-white'; badge.textContent = 'Đã kết thúc'; document.getElementById('host-state-ended').classList.remove('hidden'); const total = renderOptionBreakdown(document.getElementById('host-options-results'), activePoll, false); document.getElementById('host-total-votes').textContent = total ?? 0; }
-        else { badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-400 text-amber-950'; badge.textContent = 'Bảng tổng kết'; document.getElementById('host-state-summary').classList.remove('hidden'); renderSummaryInto(document.getElementById('summary-leaderboard'), false); }
+        else if (status === 'ended') {
+          badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500 text-white'; badge.textContent = 'Đã kết thúc';
+          document.getElementById('host-state-ended').classList.remove('hidden');
+          const total = renderOptionBreakdown(document.getElementById('host-options-results'), activePoll, false, true, 'host');
+          document.getElementById('host-total-votes').textContent = total ?? 0;
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-400 text-amber-950'; badge.textContent = 'Bảng tổng kết';
+          document.getElementById('host-state-summary').classList.remove('hidden');
+          renderSummaryCategoriesInto(document.getElementById('summary-categories'), false);
+        }
 
         const editSecInput = document.getElementById('edit-section-input');
         if (editSecInput && document.activeElement !== editSecInput) editSecInput.value = activeSection;
@@ -1084,16 +1430,18 @@
         document.getElementById('btn-end-vote').disabled = status !== 'voting';
         document.getElementById('poll-count-badge').textContent = polls.length;
         renderGroupedPollsList(activePoll);
-        refreshIconsIfNeeded(`host|${status}|${activePoll ? activePoll.id : ''}|${pollSig}`);
+        if (!document.getElementById('roster-modal').classList.contains('hidden')) renderRosterAdminList();
+        refreshIconsIfNeeded(`host|${status}|${activePoll ? activePoll.id : ''}|${pollSig}|${JSON.stringify(openSummaryCategories)}`);
         return;
       }
 
       // VOTER
-      const voterName = getVoterName(), vLabel = document.getElementById('voter-status-label');
-      if (!voterName) {
-        vLabel.textContent = 'Yêu cầu khai báo Họ và tên';
+      const voterId = getVoterId(), voterName = getVoterName(), vLabel = document.getElementById('voter-status-label');
+      if (!voterId || !voterName) {
+        vLabel.textContent = 'Vui lòng chọn tên trong danh sách';
         document.getElementById('voter-name-gate').classList.remove('hidden');
         document.getElementById('voter-main-content').classList.add('hidden');
+        renderVoterNameSearch();
         refreshIconsIfNeeded('voter-gate');
         return;
       }
@@ -1141,20 +1489,21 @@
         }
       } else if (status === 'ended') {
         vLabel.textContent = 'Đã kết thúc vòng'; document.getElementById('voter-state-ended').classList.remove('hidden');
-        const total = renderOptionBreakdown(document.getElementById('voter-options-results'), activePoll, true);
+        const total = renderOptionBreakdown(document.getElementById('voter-options-results'), activePoll, true, true, 'voter');
         document.getElementById('voter-total-votes').textContent = total ?? 0;
       } else {
         vLabel.textContent = 'Đã kết thúc toàn bộ'; document.getElementById('voter-state-summary').classList.remove('hidden');
-        renderSummaryInto(document.getElementById('voter-summary-leaderboard'), true);
+        renderSummaryCategoriesInto(document.getElementById('voter-summary-categories'), true);
       }
-      refreshIconsIfNeeded(`voter|${status}|${votedFlag}|${activePoll ? activePoll.id : ''}`);
+      refreshIconsIfNeeded(`voter|${status}|${votedFlag}|${activePoll ? activePoll.id : ''}|${JSON.stringify(openSummaryCategories)}`);
     }
 
-    // ===== REALTIME DATABASE HELPERS (WEBSOCKET) =====
+    // ===== REALTIME DATABASE HELPERS =====
     const getSessionRef = () => rtdb.ref(`${RTDB_ROOT}/session`);
     const getConfigRef = () => rtdb.ref(`${RTDB_ROOT}/config`);
     const getPollsRef = () => rtdb.ref(`${RTDB_ROOT}/polls`);
     const getVotesRef = () => rtdb.ref(`${RTDB_ROOT}/votes`);
+    const getRosterRef = () => rtdb.ref(`${RTDB_ROOT}/roster`);
 
     document.getElementById('edit-question-input').addEventListener('input', (e) => { document.getElementById('edit-word-count').textContent = `${countWords(e.target.value)} từ`; });
 
@@ -1163,245 +1512,150 @@
       const t = document.getElementById('edit-question-input').value.trim();
       const sec = (document.getElementById('edit-section-input').value || '').trim();
       if (!p || !t) return showToast('Vui lòng nhập nội dung ý kiến.', 'error');
-      p.question = t;
-      p.section = sec;
-      saveLocalState();
-      renderUI();
+      p.question = t; p.section = sec;
+      saveLocalState(); renderUI();
       showToast('Đã cập nhật đề mục & nội dung!', 'success');
       if (isCloudConnected && rtdb) getPollsRef().child(p.id).update(p).catch(() => {});
     }
     function setPrimaryOption(i) { const p = getActivePoll(); if (!p) return; p.primaryOptionIndex = i; saveLocalState(); renderUI(); if (isCloudConnected && rtdb) getPollsRef().child(p.id).update({ primaryOptionIndex: i }).catch(() => {}); }
     function updateOptionText(i, v) { const p = getActivePoll(), t = v.trim(); if (!p || !t) return; p.options[i] = t; saveLocalState(); renderUI(); if (isCloudConnected && rtdb) getPollsRef().child(p.id).update({ options: p.options }).catch(() => {}); }
     function addOptionToCurrentPoll() {
-      const p = getActivePoll();
-      const inp = document.getElementById('new-option-input');
-      const t = (inp ? inp.value : '').trim();
-      if (!p) return showToast('Bạn cần thêm hoặc chọn 1 ý kiến trước khi thêm phương án!', 'error');
-      if (!t) return showToast('Vui lòng nhập tên phương án trước khi bấm + Thêm.', 'error');
+      const p = getActivePoll(), inp = document.getElementById('new-option-input'), t = (inp ? inp.value : '').trim();
+      if (!p) return showToast('Cần chọn 1 ý kiến trước!', 'error');
+      if (!t) return showToast('Vui lòng nhập tên phương án.', 'error');
       if (!Array.isArray(p.options)) p.options = ['Tán thành', 'Không tán thành'];
-      p.options.push(t);
-      inp.value = '';
-      saveLocalState();
-      renderUI();
-      showToast('Đã thêm phương án!', 'success');
+      p.options.push(t); inp.value = '';
+      saveLocalState(); renderUI(); showToast('Đã thêm phương án!', 'success');
       if (isCloudConnected && rtdb) getPollsRef().child(p.id).update({ options: p.options }).catch(() => {});
     }
     function removeOptionFromCurrentPoll(i) {
       const p = getActivePoll();
-      if (!p || p.options.length <= 2) return showToast('Mỗi ý kiến cần tối thiểu 2 phương án.', 'error');
-      const label = p.options[i] || `Phương án ${i + 1}`;
-      openConfirmModal(
-        'Xóa phương án?',
-        `Bạn có chắc muốn xóa phương án "${label}" không?`,
-        () => {
-          p.options.splice(i, 1);
-          if (getPrimaryOptionIndex(p) >= p.options.length) p.primaryOptionIndex = 0;
-          saveLocalState();
-          renderUI();
-          showToast('Đã xóa phương án!', 'info');
-          if (isCloudConnected && rtdb) getPollsRef().child(p.id).update({ options: p.options, primaryOptionIndex: p.primaryOptionIndex }).catch(() => {});
-        }
-      );
+      if (!p || p.options.length <= 2) return showToast('Cần tối thiểu 2 phương án.', 'error');
+      openConfirmModal('Xóa phương án?', `Xóa phương án "${p.options[i]}"?`, () => {
+        p.options.splice(i, 1);
+        if (getPrimaryOptionIndex(p) >= p.options.length) p.primaryOptionIndex = 0;
+        saveLocalState(); renderUI(); showToast('Đã xóa phương án!', 'info');
+        if (isCloudConnected && rtdb) getPollsRef().child(p.id).update({ options: p.options, primaryOptionIndex: p.primaryOptionIndex }).catch(() => {});
+      });
     }
-    function bumpSessionSeq() {
-      sessionState.seq = (Number(sessionState.seq) || 0) + 1;
-      sessionState.updatedAt = Date.now();
-    }
+    function bumpSessionSeq() { sessionState.seq = (Number(sessionState.seq) || 0) + 1; sessionState.updatedAt = Date.now(); }
 
-    // Chèn ý kiến mới đúng vào cuối đề mục tương ứng (để trình chiếu hiện đúng phần)
     function insertPollIntoSection(sec, questionText) {
       const cleanSec = (sec || '').trim();
       const id = 'poll-' + Date.now();
-      const np = {
-        id,
-        section: cleanSec,
-        question: questionText,
-        options: ['Tán thành', 'Không tán thành'],
-        primaryOptionIndex: 0,
-        order: 0,
-        createdAt: Date.now()
-      };
+      const np = { id, section: cleanSec, question: questionText, options: ['Tán thành', 'Không tán thành'], primaryOptionIndex: 0, order: 0, createdAt: Date.now() };
       if (!sessionState.pollVersions || typeof sessionState.pollVersions !== 'object') sessionState.pollVersions = {};
-      sessionState.pollVersions[id] = 1;
-      np.roundVersion = 1;
-
-      // Tìm vị trí cuối cùng của đề mục trùng khớp
+      sessionState.pollVersions[id] = 1; np.roundVersion = 1;
       let insertIdx = polls.length;
-      for (let i = polls.length - 1; i >= 0; i--) {
-        if (getPollSection(polls[i]) === cleanSec) {
-          insertIdx = i + 1;
-          break;
-        }
-      }
+      for (let i = polls.length - 1; i >= 0; i--) { if (getPollSection(polls[i]) === cleanSec) { insertIdx = i + 1; break; } }
       polls.splice(insertIdx, 0, np);
       polls.forEach((p, idx) => { p.order = idx; });
-
-      sessionState.activePollId = id;
-      sessionState.status = 'idle';
-      bumpSessionSeq();
-      saveLocalState();
-      renderUI();
+      sessionState.activePollId = id; sessionState.status = 'idle'; bumpSessionSeq();
+      saveLocalState(); renderUI();
       showToast(cleanSec ? `Đã thêm vào "${cleanSec}"!` : 'Đã thêm ý kiến mới!', 'success');
-
       if (isCloudConnected && rtdb) {
-        const updates = {};
-        polls.forEach(p => {
-          if (p.id === id) updates[p.id] = p;
-          else updates[`${p.id}/order`] = p.order;
-        });
+        const updates = {}; polls.forEach(p => { if (p.id === id) updates[p.id] = p; else updates[`${p.id}/order`] = p.order; });
         getPollsRef().update(updates).catch(() => {});
         getSessionRef().update({ activePollId: id, status: 'idle', pollVersions: sessionState.pollVersions, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
       }
     }
 
     function addNewPoll() {
-      const secInp = document.getElementById('new-poll-section-input');
-      const inp = document.getElementById('new-poll-input');
-      const t = (inp ? inp.value : '').trim();
-      const sec = (secInp ? secInp.value : '').trim();
+      const secInp = document.getElementById('new-poll-section-input'), inp = document.getElementById('new-poll-input');
+      const t = (inp ? inp.value : '').trim(), sec = (secInp ? secInp.value : '').trim();
       if (!t) return showToast('Vui lòng nhập nội dung ý kiến mới.', 'error');
-      inp.value = '';
-      insertPollIntoSection(sec, t);
+      inp.value = ''; insertPollIntoSection(sec, t);
     }
 
     function movePoll(i, d) {
-      const t = i + d;
-      if (t < 0 || t >= polls.length) return;
-      [polls[i], polls[t]] = [polls[t], polls[i]];
-      polls.forEach((p, idx) => p.order = idx);
-      saveLocalState();
-      renderUI();
-      if (isCloudConnected && rtdb) {
-        const updates = {};
-        polls.forEach(p => { updates[`${p.id}/order`] = p.order; });
-        getPollsRef().update(updates).catch(() => {});
-      }
+      const t = i + d; if (t < 0 || t >= polls.length) return;
+      [polls[i], polls[t]] = [polls[t], polls[i]]; polls.forEach((p, idx) => p.order = idx);
+      saveLocalState(); renderUI();
+      if (isCloudConnected && rtdb) { const updates = {}; polls.forEach(p => { updates[`${p.id}/order`] = p.order; }); getPollsRef().update(updates).catch(() => {}); }
     }
     function selectPoll(id) {
-      sessionState.activePollId = id;
-      sessionState.status = 'idle';
-      bumpSessionSeq();
-      saveLocalState();
-      renderUI();
-      if (isCloudConnected && rtdb) {
-        getSessionRef().update({ activePollId: id, status: 'idle', seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
-      }
+      sessionState.activePollId = id; sessionState.status = 'idle'; bumpSessionSeq();
+      saveLocalState(); renderUI();
+      if (isCloudConnected && rtdb) getSessionRef().update({ activePollId: id, status: 'idle', seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
     }
     const prevPoll = () => { const i = polls.findIndex(p => p.id === sessionState.activePollId); if (i > 0) selectPoll(polls[i - 1].id); };
     const nextPoll = () => { const i = polls.findIndex(p => p.id === sessionState.activePollId); if (i >= 0 && i < polls.length - 1) selectPoll(polls[i + 1].id); };
 
     function deletePoll(id) {
-      const target = polls.find(p => p.id === id);
-      if (!target) return;
-      openConfirmModal(
-        'Xóa ý kiến?',
-        `Bạn có chắc muốn xóa ý kiến "${target.question.slice(0, 60)}${target.question.length > 60 ? '...' : ''}" cùng toàn bộ phiếu bầu của nó không?`,
-        () => {
-          const votesToDelete = allVotes.filter(v => v.pollId === id);
-          polls = polls.filter(p => p.id !== id);
-          allVotes = allVotes.filter(v => v.pollId !== id);
-          if (sessionState.activePollId === id) {
-            sessionState.activePollId = polls.length ? polls[0].id : null;
-            sessionState.status = 'idle';
-          }
-          bumpSessionSeq();
-          saveLocalState();
-          renderUI();
-          showToast('Đã xóa ý kiến!', 'info');
-          if (isCloudConnected && rtdb) {
-            getPollsRef().child(id).remove().catch(() => {});
-            const voteUpdates = {};
-            votesToDelete.forEach(v => { if (v && v.id) voteUpdates[v.id] = null; });
-            if (Object.keys(voteUpdates).length) getVotesRef().update(voteUpdates).catch(() => {});
-            getSessionRef().update({ activePollId: sessionState.activePollId, status: sessionState.status, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
-          }
+      const target = polls.find(p => p.id === id); if (!target) return;
+      openConfirmModal('Xóa ý kiến?', `Xóa ý kiến "${target.question.slice(0, 60)}" cùng toàn bộ phiếu bầu của nó?`, () => {
+        const votesToDelete = allVotes.filter(v => v.pollId === id);
+        polls = polls.filter(p => p.id !== id); allVotes = allVotes.filter(v => v.pollId !== id);
+        if (sessionState.activePollId === id) { sessionState.activePollId = polls.length ? polls[0].id : null; sessionState.status = 'idle'; }
+        bumpSessionSeq(); saveLocalState(); renderUI(); showToast('Đã xóa ý kiến!', 'info');
+        if (isCloudConnected && rtdb) {
+          getPollsRef().child(id).remove().catch(() => {});
+          const voteUpdates = {}; votesToDelete.forEach(v => { if (v && v.id) voteUpdates[v.id] = null; });
+          if (Object.keys(voteUpdates).length) getVotesRef().update(voteUpdates).catch(() => {});
+          getSessionRef().update({ activePollId: sessionState.activePollId, status: sessionState.status, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
         }
-      );
+      });
     }
 
     function deleteAllPolls() {
       if (!polls.length) return showToast('Danh sách ý kiến đang trống.', 'info');
-      openConfirmModal(
-        'Xóa toàn bộ ý kiến?',
-        `Bạn có chắc muốn xóa TOÀN BỘ ${polls.length} ý kiến và tất cả phiếu bầu liên quan không?`,
-        () => {
-          polls = [];
-          allVotes = [];
-          sessionState.activePollId = null;
-          sessionState.status = 'idle';
-          sessionState.pollVersions = {};
-          bumpSessionSeq();
-          saveLocalState();
-          renderUI();
-          showToast('Đã xóa toàn bộ ý kiến!', 'info');
-          if (isCloudConnected && rtdb) {
-            getPollsRef().remove().catch(() => {});
-            getVotesRef().remove().catch(() => {});
-            getSessionRef().set({ activePollId: null, status: 'idle', pollVersions: {}, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
-          }
-        },
-        'Xóa tất cả'
-      );
+      openConfirmModal('Xóa toàn bộ ý kiến?', `Xóa TOÀN BỘ ${polls.length} ý kiến và tất cả phiếu bầu liên quan?`, () => {
+        polls = []; allVotes = []; sessionState.activePollId = null; sessionState.status = 'idle'; sessionState.pollVersions = {};
+        bumpSessionSeq(); saveLocalState(); renderUI(); showToast('Đã xóa toàn bộ ý kiến!', 'info');
+        if (isCloudConnected && rtdb) {
+          getPollsRef().remove().catch(() => {}); getVotesRef().remove().catch(() => {});
+          getSessionRef().set({ activePollId: null, status: 'idle', pollVersions: {}, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
+        }
+      }, 'Xóa tất cả');
     }
 
     function setSessionStatus(s) {
-      sessionState.status = s;
-      bumpSessionSeq();
-      saveLocalState();
-      renderUI();
-      if (isCloudConnected && rtdb) {
-        getSessionRef().update({ status: s, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
-      }
+      sessionState.status = s; bumpSessionSeq(); saveLocalState(); renderUI();
+      if (isCloudConnected && rtdb) getSessionRef().update({ status: s, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
     }
     const exitSummaryView = () => setSessionStatus('ended');
+
     function executeResetVotes() {
       closeResetModal();
-      const p = getActivePoll();
-      let votesToDelete = [];
+      const p = getActivePoll(); let votesToDelete = [];
       if (!sessionState.pollVersions || typeof sessionState.pollVersions !== 'object') sessionState.pollVersions = {};
       if (p) {
-        const oldVer = getPollRoundVersion(p);
-        const newVer = oldVer + 1;
+        const oldVer = getPollRoundVersion(p), newVer = oldVer + 1;
         votesToDelete = allVotes.filter(v => v && v.pollId === p.id);
         allVotes = allVotes.filter(v => v && v.pollId !== p.id);
         sessionState.pollVersions[p.id] = newVer;
-        safeRemove(getVotedKey(p.id, oldVer));
-        safeRemove(getVotedKey(p.id, newVer));
+        safeRemove(getVotedKey(p.id, oldVer)); safeRemove(getVotedKey(p.id, newVer));
       }
-      sessionState.status = 'idle';
-      bumpSessionSeq();
-      saveLocalState();
-      renderUI();
+      sessionState.status = 'idle'; bumpSessionSeq(); saveLocalState(); renderUI();
       showToast('Đã đặt lại lượt biểu quyết của ý kiến này!', 'info');
       if (isCloudConnected && rtdb) {
-        const voteUpdates = {};
-        votesToDelete.forEach(v => { if (v && v.id) voteUpdates[v.id] = null; });
+        const voteUpdates = {}; votesToDelete.forEach(v => { if (v && v.id) voteUpdates[v.id] = null; });
         if (Object.keys(voteUpdates).length) getVotesRef().update(voteUpdates).catch(() => {});
         getSessionRef().update({ status: 'idle', pollVersions: sessionState.pollVersions, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
       }
     }
 
     function submitVote(optionIndex) {
-      const p = getActivePoll(), voterName = getVoterName();
+      const p = getActivePoll(), voterId = getVoterId(), voterName = getVoterName();
       if (!p || sessionState.status !== 'voting') return;
-      if (!voterName) { renderUI(); return showToast('Vui lòng khai báo Họ và tên trước.', 'error'); }
+      if (!voterId || !voterName) { renderUI(); return showToast('Vui lòng chọn tên trước.', 'error'); }
       const roundVer = getPollRoundVersion(p);
       const key = getVotedKey(p.id, roundVer);
-      if (safeGet(key) === '1') return showToast('Thiết bị này đã gửi biểu quyết.', 'info');
-      const rec = { id: 'v-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), pollId: p.id, optionIndex, optionText: getPollOptions(p)[optionIndex] || '', voterName, roundVersion: roundVer, resetVersion: Number(sessionState.resetVersion || 1), createdAt: Date.now() };
-      allVotes.push(rec);
-      safeSet(key, '1');
-      saveLocalState();
-      renderUI();
+      if (safeGet(key) === '1') return showToast('Bạn đã gửi biểu quyết cho ý kiến này.', 'info');
+      const rec = {
+        id: 'v-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        pollId: p.id, optionIndex, optionText: getPollOptions(p)[optionIndex] || '',
+        rosterId: voterId, voterName,
+        roundVersion: roundVer, resetVersion: Number(sessionState.resetVersion || 1), createdAt: Date.now()
+      };
+      allVotes.push(rec); safeSet(key, '1'); saveLocalState(); renderUI();
       showToast('Đã ghi nhận biểu quyết!', 'success');
       if (isCloudConnected && rtdb) getVotesRef().child(rec.id).set(rec).catch(() => {});
     }
 
     function disconnectCloud() {
       listeners.forEach(({ ref, event, cb }) => { try { ref.off(event, cb); } catch (e) {} });
-      listeners = [];
-      isCloudConnected = false;
-      setConnectionBadge(false);
+      listeners = []; isCloudConnected = false; setConnectionBadge(false);
     }
 
     function connectFirebase(cfg) {
@@ -1413,18 +1667,12 @@
         rtdb = firebase.database(fbApp);
 
         const connRef = rtdb.ref('.info/connected');
-        const connCb = (snap) => {
-          const online = Boolean(snap.val());
-          isCloudConnected = online;
-          setConnectionBadge(online);
-        };
-        connRef.on('value', connCb);
-        listeners.push({ ref: connRef, event: 'value', cb: connCb });
+        const connCb = (snap) => { const online = Boolean(snap.val()); isCloudConnected = online; setConnectionBadge(online); };
+        connRef.on('value', connCb); listeners.push({ ref: connRef, event: 'value', cb: connCb });
 
         getPollsRef().once('value').then(snap => {
           if (!snap.exists() && polls.length) {
-            const initPolls = {};
-            polls.forEach(p => { initPolls[p.id] = p; });
+            const initPolls = {}; polls.forEach(p => { initPolls[p.id] = p; });
             getPollsRef().set(initPolls).catch(() => {});
             getSessionRef().set(sessionState).catch(() => {});
           }
@@ -1436,21 +1684,16 @@
           const incoming = snap.val() || {};
           const mergedVersions = Object.assign({}, sessionState.pollVersions || {}, incoming.pollVersions || {});
           sessionState = Object.assign({}, sessionState, incoming, { pollVersions: mergedVersions });
-          saveLocalState(false);
-          scheduleRenderUI();
+          saveLocalState(false); scheduleRenderUI();
         };
-        sRef.on('value', sCb);
-        listeners.push({ ref: sRef, event: 'value', cb: sCb });
+        sRef.on('value', sCb); listeners.push({ ref: sRef, event: 'value', cb: sCb });
 
         const cRef = getConfigRef();
         const cCb = (snap) => {
           const data = snap.val();
-          if (data && typeof data.adminPin === 'string' && data.adminPin.trim().length >= 4) {
-            safeSet(STORAGE_KEY_ADMIN_PIN, data.adminPin.trim());
-          }
+          if (data && typeof data.adminPin === 'string' && data.adminPin.trim().length >= 4) safeSet(STORAGE_KEY_ADMIN_PIN, data.adminPin.trim());
         };
-        cRef.on('value', cCb);
-        listeners.push({ ref: cRef, event: 'value', cb: cCb });
+        cRef.on('value', cCb); listeners.push({ ref: cRef, event: 'value', cb: cCb });
 
         const pRef = getPollsRef();
         const pCb = (snap) => {
@@ -1458,42 +1701,34 @@
           const arr = Object.keys(data).map(k => Object.assign({ id: k }, data[k]));
           arr.sort((a, b) => (a.order ?? a.createdAt ?? 0) - (b.order ?? b.createdAt ?? 0));
           polls = arr;
-          if (!polls.find(p => p.id === sessionState.activePollId)) {
-            sessionState.activePollId = polls.length ? polls[0].id : null;
-          }
-          saveLocalState(false);
-          scheduleRenderUI();
+          if (!polls.find(p => p.id === sessionState.activePollId)) sessionState.activePollId = polls.length ? polls[0].id : null;
+          saveLocalState(false); scheduleRenderUI();
         };
-        pRef.on('value', pCb);
-        listeners.push({ ref: pRef, event: 'value', cb: pCb });
+        pRef.on('value', pCb); listeners.push({ ref: pRef, event: 'value', cb: pCb });
+
+        const rRef = getRosterRef();
+        const rCb = (snap) => {
+          const data = snap.val() || {};
+          const arr = Object.keys(data).map(k => Object.assign({ id: k }, data[k]));
+          arr.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+          roster = arr;
+          saveLocalState(false); scheduleRenderUI();
+        };
+        rRef.on('value', rCb); listeners.push({ ref: rRef, event: 'value', cb: rCb });
 
         const vRef = getVotesRef();
         const vCb = (snap) => {
           const data = snap.val() || {};
           allVotes = Object.keys(data).map(k => Object.assign({ id: k }, data[k]));
           saveLocalState(false);
-          if (currentMode === 'host' || sessionState.status !== 'voting') {
-            scheduleRenderUI();
-          }
+          if (currentMode === 'host' || sessionState.status !== 'voting') scheduleRenderUI();
         };
-        vRef.on('value', vCb);
-        listeners.push({ ref: vRef, event: 'value', cb: vCb });
-      } catch (e) {
-        isCloudConnected = false;
-        setConnectionBadge(false);
-      }
+        vRef.on('value', vCb); listeners.push({ ref: vRef, event: 'value', cb: vCb });
+      } catch (e) { isCloudConnected = false; setConnectionBadge(false); }
     }
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && rtdb) {
-        try { firebase.database(fbApp).goOnline(); } catch (e) {}
-      }
-    });
-    window.addEventListener('pageshow', () => {
-      if (rtdb) {
-        try { firebase.database(fbApp).goOnline(); } catch (e) {}
-      }
-    });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && rtdb) { try { firebase.database(fbApp).goOnline(); } catch (e) {} } });
+    window.addEventListener('pageshow', () => { if (rtdb) { try { firebase.database(fbApp).goOnline(); } catch (e) {} } });
 
     function saveFirebaseConfig() {
       const newPin = (document.getElementById('admin-pin-setting').value || '').trim();
@@ -1504,12 +1739,8 @@
         const raw = document.getElementById('firebase-config-input').value.trim();
         const p = JSON.parse(raw);
         safeSet(STORAGE_KEY_FB_CONFIG, raw);
-        closeSyncModal();
-        connectFirebase(p);
-        showToast('Đã đồng bộ cấu hình & mã PIN mới!', 'success');
-      } catch (e) {
-        showToast('JSON không hợp lệ!', 'error');
-      }
+        closeSyncModal(); connectFirebase(p); showToast('Đã đồng bộ cấu hình & mã PIN mới!', 'success');
+      } catch (e) { showToast('JSON không hợp lệ!', 'error'); }
     }
     function switchToLocalMode() { safeSet(STORAGE_KEY_FB_CONFIG, 'LOCAL'); disconnectCloud(); closeSyncModal(); showToast('Đã chuyển sang Local.', 'info'); }
 
