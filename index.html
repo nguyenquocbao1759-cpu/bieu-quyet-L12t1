@@ -175,6 +175,22 @@
                     Quay lại màn hình chiếu
                   </button>
                 </div>
+
+                <!-- Bộ lọc chọn phương án hiển thị ở bảng tổng kết -->
+                <div class="mb-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                      <i data-lucide="filter" class="w-3.5 h-3.5 text-indigo-600"></i>
+                      Chọn phương án hiện ở bảng tổng kết
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" onclick="setAllSummaryCategoriesVisible(true)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">Hiện tất cả</button>
+                      <button type="button" onclick="setAllSummaryCategoriesVisible(false)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold transition">Ẩn tất cả</button>
+                    </div>
+                  </div>
+                  <div id="summary-filter-controls" class="flex flex-wrap gap-2"></div>
+                </div>
+
                 <div id="summary-categories" class="space-y-3 max-h-[460px] overflow-y-auto pr-1"></div>
               </div>
             </div>
@@ -588,11 +604,11 @@
     }
 
     // ===== STATE =====
-    let sessionState = { activePollId: 'poll-1', status: 'voting', resetVersion: 1, seq: 0, pollVersions: {} };
+    let sessionState = { activePollId: 'poll-1', status: 'voting', resetVersion: 1, seq: 0, pollVersions: {}, summaryHiddenKeys: {} };
     let polls = getDefaultPolls();
     let allVotes = [];
-    let roster = []; // [{ id, name, claimed: false, claimedBy: '', createdAt }]
-    let openSummaryCategories = {}; // { [categoryKey]: boolean }
+    let roster = [];
+    let openSummaryCategories = {};
     let isCloudConnected = false, fbApp = null, rtdb = null, listeners = [];
 
     function getDefaultPolls() {
@@ -634,7 +650,6 @@
       return getVotesForPollRound(p).filter(v => Number(v.optionIndex) === primaryIdx).length;
     };
 
-    // Tính kết quả chi tiết dựa trên danh sách tên (nếu có roster)
     function getPollResultStats(p) {
       if (!p) return { counts: [], votedCount: 0, nonVoters: [], nonVoterCount: 0, denominator: 0 };
       const opts = getPollOptions(p);
@@ -694,7 +709,6 @@
 
       containerEl.innerHTML = html;
 
-      // Hiện danh sách tên những người chưa biểu quyết
       const nvBox = document.getElementById(`${prefix}-nonvoters-box`);
       const nvCount = document.getElementById(`${prefix}-nonvoters-count`);
       const nvList = document.getElementById(`${prefix}-nonvoters-list`);
@@ -738,9 +752,7 @@
       });
       inp.value = '';
       if (!added) return showToast('Các tên này đều đã có trong danh sách.', 'info');
-      saveLocalState();
-      renderRosterAdminList();
-      renderUI();
+      saveLocalState(); renderRosterAdminList(); renderUI();
       showToast(`Đã thêm ${added} tên mới!`, 'success');
       if (isCloudConnected && rtdb) getRosterRef().update(updates).catch(() => {});
     }
@@ -751,8 +763,7 @@
       if (!rec || !clean) return;
       rec.name = clean;
       if (safeGet(STORAGE_KEY_VOTER_ID) === id) safeSet(STORAGE_KEY_VOTER_NAME, clean);
-      saveLocalState();
-      renderUI();
+      saveLocalState(); renderUI();
       showToast('Đã sửa tên!', 'success');
       if (isCloudConnected && rtdb) getRosterRef().child(id).update({ name: clean }).catch(() => {});
     }
@@ -760,15 +771,9 @@
     function releaseRosterClaim(id) {
       const rec = roster.find(r => r.id === id);
       if (!rec) return;
-      rec.claimed = false;
-      rec.claimedBy = '';
-      if (safeGet(STORAGE_KEY_VOTER_ID) === id) {
-        safeRemove(STORAGE_KEY_VOTER_ID);
-        safeRemove(STORAGE_KEY_VOTER_NAME);
-      }
-      saveLocalState();
-      renderRosterAdminList();
-      renderUI();
+      rec.claimed = false; rec.claimedBy = '';
+      if (safeGet(STORAGE_KEY_VOTER_ID) === id) { safeRemove(STORAGE_KEY_VOTER_ID); safeRemove(STORAGE_KEY_VOTER_NAME); }
+      saveLocalState(); renderRosterAdminList(); renderUI();
       showToast(`Đã mở khóa tên "${rec.name}"!`, 'info');
       if (isCloudConnected && rtdb) getRosterRef().child(id).update({ claimed: false, claimedBy: '' }).catch(() => {});
     }
@@ -777,17 +782,9 @@
       if (!roster.length) return;
       openConfirmModal('Mở khóa tất cả tên?', 'Tất cả tên sẽ chuyển về trạng thái chưa chọn (màu đỏ).', () => {
         const updates = {};
-        roster.forEach(r => {
-          r.claimed = false;
-          r.claimedBy = '';
-          updates[`${r.id}/claimed`] = false;
-          updates[`${r.id}/claimedBy`] = '';
-        });
-        safeRemove(STORAGE_KEY_VOTER_ID);
-        safeRemove(STORAGE_KEY_VOTER_NAME);
-        saveLocalState();
-        renderRosterAdminList();
-        renderUI();
+        roster.forEach(r => { r.claimed = false; r.claimedBy = ''; updates[`${r.id}/claimed`] = false; updates[`${r.id}/claimedBy`] = ''; });
+        safeRemove(STORAGE_KEY_VOTER_ID); safeRemove(STORAGE_KEY_VOTER_NAME);
+        saveLocalState(); renderRosterAdminList(); renderUI();
         showToast('Đã mở khóa tất cả tên!', 'info');
         if (isCloudConnected && rtdb) getRosterRef().update(updates).catch(() => {});
       }, 'Mở khóa hết');
@@ -798,13 +795,8 @@
       if (!rec) return;
       openConfirmModal('Xóa tên?', `Bạn có chắc muốn xóa "${rec.name}" khỏi danh sách không?`, () => {
         roster = roster.filter(r => r.id !== id);
-        if (safeGet(STORAGE_KEY_VOTER_ID) === id) {
-          safeRemove(STORAGE_KEY_VOTER_ID);
-          safeRemove(STORAGE_KEY_VOTER_NAME);
-        }
-        saveLocalState();
-        renderRosterAdminList();
-        renderUI();
+        if (safeGet(STORAGE_KEY_VOTER_ID) === id) { safeRemove(STORAGE_KEY_VOTER_ID); safeRemove(STORAGE_KEY_VOTER_NAME); }
+        saveLocalState(); renderRosterAdminList(); renderUI();
         showToast('Đã xóa tên!', 'info');
         if (isCloudConnected && rtdb) getRosterRef().child(id).remove().catch(() => {});
       });
@@ -814,11 +806,8 @@
       if (!roster.length) return showToast('Danh sách đang trống.', 'info');
       openConfirmModal('Xóa toàn bộ danh sách tên?', `Bạn có chắc muốn xóa TOÀN BỘ ${roster.length} tên không?`, () => {
         roster = [];
-        safeRemove(STORAGE_KEY_VOTER_ID);
-        safeRemove(STORAGE_KEY_VOTER_NAME);
-        saveLocalState();
-        renderRosterAdminList();
-        renderUI();
+        safeRemove(STORAGE_KEY_VOTER_ID); safeRemove(STORAGE_KEY_VOTER_NAME);
+        saveLocalState(); renderRosterAdminList(); renderUI();
         showToast('Đã xóa toàn bộ danh sách tên!', 'info');
         if (isCloudConnected && rtdb) getRosterRef().remove().catch(() => {});
       }, 'Xóa tất cả');
@@ -837,11 +826,8 @@
 
       const q = normalizeStr((document.getElementById('roster-admin-search')?.value) || '');
       const filtered = roster.filter(r => !q || normalizeStr(r.name).includes(q));
-      if (!filtered.length) {
-        listEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Chưa có tên nào trong danh sách.</p>';
-        return;
-      }
-      listEl.innerHTML = filtered.map((r, idx) => {
+      if (!filtered.length) { listEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Chưa có tên nào trong danh sách.</p>'; return; }
+      listEl.innerHTML = filtered.map((r) => {
         const bgClass = r.claimed ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50 border-rose-200';
         const dotClass = r.claimed ? 'bg-emerald-500' : 'bg-rose-500';
         const badgeHtml = r.claimed
@@ -863,10 +849,7 @@
     const getVoterId = () => (safeGet(STORAGE_KEY_VOTER_ID) || '').trim();
     const getVoterName = () => {
       const id = getVoterId();
-      if (id) {
-        const found = roster.find(r => r.id === id);
-        if (found) return found.name;
-      }
+      if (id) { const found = roster.find(r => r.id === id); if (found) return found.name; }
       return (safeGet(STORAGE_KEY_VOTER_NAME) || '').trim();
     };
 
@@ -874,19 +857,11 @@
       const container = document.getElementById('voter-name-suggestions');
       const emptyBox = document.getElementById('voter-roster-empty');
       if (!container || !emptyBox) return;
-
-      if (!roster.length) {
-        emptyBox.classList.remove('hidden');
-        container.innerHTML = '';
-        return;
-      }
+      if (!roster.length) { emptyBox.classList.remove('hidden'); container.innerHTML = ''; return; }
       emptyBox.classList.add('hidden');
       const q = normalizeStr(document.getElementById('voter-name-search')?.value || '');
       const matches = roster.filter(r => !q || normalizeStr(r.name).includes(q));
-      if (!matches.length) {
-        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Không tìm thấy tên phù hợp trong danh sách.</p>';
-        return;
-      }
+      if (!matches.length) { container.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Không tìm thấy tên phù hợp trong danh sách.</p>'; return; }
       container.innerHTML = matches.map(r => {
         if (r.claimed) {
           return `<div class="w-full px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-800 flex items-center justify-between gap-2 opacity-75 cursor-not-allowed">
@@ -906,52 +881,65 @@
       const rec = roster.find(r => r.id === rosterId);
       if (!rec) return;
       if (rec.claimed) return showToast('Tên này đã có người chọn!', 'error');
-
       const devId = getDeviceId();
       if (isCloudConnected && rtdb) {
         getRosterRef().child(rosterId).transaction(current => {
           if (!current) return current;
-          if (current.claimed && current.claimedBy !== devId) return; // Abort
-          current.claimed = true;
-          current.claimedBy = devId;
+          if (current.claimed && current.claimedBy !== devId) return;
+          current.claimed = true; current.claimedBy = devId;
           return current;
         }, (err, committed) => {
-          if (err || !committed) {
-            return showToast('Tên này vừa có người khác chọn mất rồi!', 'error');
-          }
-          rec.claimed = true;
-          rec.claimedBy = devId;
-          safeSet(STORAGE_KEY_VOTER_ID, rec.id);
-          safeSet(STORAGE_KEY_VOTER_NAME, rec.name);
-          saveLocalState();
-          renderUI();
-          showToast(`Đã chọn: ${rec.name}`, 'success');
+          if (err || !committed) return showToast('Tên này vừa có người khác chọn mất rồi!', 'error');
+          rec.claimed = true; rec.claimedBy = devId;
+          safeSet(STORAGE_KEY_VOTER_ID, rec.id); safeSet(STORAGE_KEY_VOTER_NAME, rec.name);
+          saveLocalState(); renderUI(); showToast(`Đã chọn: ${rec.name}`, 'success');
         });
       } else {
-        rec.claimed = true;
-        rec.claimedBy = devId;
-        safeSet(STORAGE_KEY_VOTER_ID, rec.id);
-        safeSet(STORAGE_KEY_VOTER_NAME, rec.name);
-        saveLocalState();
-        renderUI();
-        showToast(`Đã chọn: ${rec.name}`, 'success');
+        rec.claimed = true; rec.claimedBy = devId;
+        safeSet(STORAGE_KEY_VOTER_ID, rec.id); safeSet(STORAGE_KEY_VOTER_NAME, rec.name);
+        saveLocalState(); renderUI(); showToast(`Đã chọn: ${rec.name}`, 'success');
       }
     }
 
-    // ===== BẢNG TỔNG KẾT PHÂN LOẠI THEO PHƯƠNG ÁN (>= 50%) =====
-    function toggleSummaryCategory(key) {
-      openSummaryCategories[key] = !openSummaryCategories[key];
-      renderUI();
+    // ===== BẢNG TỔNG KẾT PHÂN LOẠI + BỘ LỌC HIỂN THỊ =====
+    function toggleSummaryCategory(key) { openSummaryCategories[key] = !openSummaryCategories[key]; renderUI(); }
+
+    function isSummaryCategoryVisible(key) {
+      const hidden = (sessionState && sessionState.summaryHiddenKeys && typeof sessionState.summaryHiddenKeys === 'object')
+        ? sessionState.summaryHiddenKeys : {};
+      return !hidden[key];
+    }
+
+    function toggleSummaryCategoryVisibility(key) {
+      if (!sessionState.summaryHiddenKeys || typeof sessionState.summaryHiddenKeys !== 'object') sessionState.summaryHiddenKeys = {};
+      if (sessionState.summaryHiddenKeys[key]) delete sessionState.summaryHiddenKeys[key];
+      else sessionState.summaryHiddenKeys[key] = true;
+      bumpSessionSeq(); saveLocalState(); renderUI();
+      if (isCloudConnected && rtdb) {
+        getSessionRef().update({ summaryHiddenKeys: sessionState.summaryHiddenKeys, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
+      }
+    }
+
+    function setAllSummaryCategoriesVisible(showAll) {
+      const nextHidden = {};
+      if (!showAll) {
+        const optionLabels = [];
+        polls.forEach(p => { getPollOptions(p).forEach(opt => { if (!optionLabels.includes(opt)) optionLabels.push(opt); }); });
+        optionLabels.forEach(label => { nextHidden[label] = true; });
+        if (roster.length > 0) nextHidden['Không biểu quyết'] = true;
+        nextHidden['Chưa có phương án đạt ≥ 50%'] = true;
+      }
+      sessionState.summaryHiddenKeys = nextHidden;
+      bumpSessionSeq(); saveLocalState(); renderUI();
+      if (isCloudConnected && rtdb) {
+        getSessionRef().update({ summaryHiddenKeys: sessionState.summaryHiddenKeys, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
+      }
     }
 
     function renderSummaryCategoriesInto(containerEl, compact = false) {
       if (!containerEl) return;
       const optionLabels = [];
-      polls.forEach(p => {
-        getPollOptions(p).forEach(opt => {
-          if (!optionLabels.includes(opt)) optionLabels.push(opt);
-        });
-      });
+      polls.forEach(p => { getPollOptions(p).forEach(opt => { if (!optionLabels.includes(opt)) optionLabels.push(opt); }); });
 
       const buckets = {};
       optionLabels.forEach(label => { buckets[label] = []; });
@@ -980,12 +968,33 @@
             }
           }
         }
-        if (!matchedAny) {
-          buckets[undecidedKey].push({ poll: p, count: 0, pct: 0, denom });
-        }
+        if (!matchedAny) buckets[undecidedKey].push({ poll: p, count: 0, pct: 0, denom });
       });
 
-      const keys = Object.keys(buckets).filter(k => k !== undecidedKey || buckets[k].length > 0);
+      const allKeys = Object.keys(buckets).filter(k => k !== undecidedKey || buckets[k].length > 0);
+
+      if (!compact && currentMode === 'host') {
+        const filterEl = document.getElementById('summary-filter-controls');
+        if (filterEl) {
+          filterEl.innerHTML = allKeys.map(key => {
+            const checked = isSummaryCategoryVisible(key);
+            const count = (buckets[key] || []).length;
+            return `<label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border cursor-pointer text-xs font-bold transition select-none ${checked ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'}">
+              <input type="checkbox" class="sr-only" ${checked ? 'checked' : ''} onchange="toggleSummaryCategoryVisibility('${escapeJsAttr(key)}')" />
+              <span>${checked ? '✓' : '+'}</span>
+              <span>${escapeHtml(key)}</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[10px] ${checked ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}">${count}</span>
+            </label>`;
+          }).join('');
+        }
+      }
+
+      const visibleKeys = allKeys.filter(k => isSummaryCategoryVisible(k));
+      if (!visibleKeys.length) {
+        containerEl.innerHTML = `<div class="p-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-center text-sm text-slate-500 font-medium">Hiện chưa chọn phương án nào để hiển thị ở bảng tổng kết.</div>`;
+        return;
+      }
+
       const colors = [
         'border-emerald-200 bg-emerald-50/70 text-emerald-900',
         'border-rose-200 bg-rose-50/70 text-rose-900',
@@ -994,7 +1003,7 @@
         'border-slate-300 bg-slate-100 text-slate-800'
       ];
 
-      containerEl.innerHTML = keys.map((key, idx) => {
+      containerEl.innerHTML = visibleKeys.map((key, idx) => {
         const items = buckets[key] || [];
         const isOpen = Boolean(openSummaryCategories[key]);
         const cClass = key === 'Không biểu quyết' ? 'border-slate-300 bg-slate-100 text-slate-800' : (key === undecidedKey ? 'border-amber-200 bg-amber-50 text-amber-900' : colors[idx % colors.length]);
@@ -1053,9 +1062,7 @@
         p.section = newName;
         if (isCloudConnected && rtdb) getPollsRef().child(p.id).update({ section: newName }).catch(() => {});
       });
-      closeRenameSectionModal();
-      saveLocalState();
-      renderUI();
+      closeRenameSectionModal(); saveLocalState(); renderUI();
       showToast('Đã cập nhật tên đề mục!', 'success');
     }
 
@@ -1093,21 +1100,10 @@
     const closePinModal = () => document.getElementById('pin-modal').classList.add('hidden');
     function verifyPin() {
       const val = document.getElementById('pin-input').value.trim();
-      if (val === getAdminPin()) {
-        isHostUnlocked = true;
-        closePinModal();
-        switchMode('host');
-        showToast('Đã mở khóa chế độ Quản lý!', 'success');
-      } else {
-        document.getElementById('pin-error').classList.remove('hidden');
-        document.getElementById('pin-input').focus();
-      }
+      if (val === getAdminPin()) { isHostUnlocked = true; closePinModal(); switchMode('host'); showToast('Đã mở khóa chế độ Quản lý!', 'success'); }
+      else { document.getElementById('pin-error').classList.remove('hidden'); document.getElementById('pin-input').focus(); }
     }
-    function lockHostMode() {
-      isHostUnlocked = false;
-      switchMode('voter');
-      showToast('Đã khóa và quay về màn hình bỏ phiếu.', 'info');
-    }
+    function lockHostMode() { isHostUnlocked = false; switchMode('voter'); showToast('Đã khóa và quay về màn hình bỏ phiếu.', 'info'); }
 
     let isPseudoFullscreen = false;
     function isFullscreenActive() { return Boolean(document.fullscreenElement || document.webkitFullscreenElement || isPseudoFullscreen); }
@@ -1132,9 +1128,7 @@
       }
       if (isPseudoFullscreen) { isPseudoFullscreen = false; syncFullscreenUI(); return; }
       const req = card && (card.requestFullscreen || card.webkitRequestFullscreen);
-      if (req) {
-        try { await req.call(card); isPseudoFullscreen = false; syncFullscreenUI(); return; } catch (e) {}
-      }
+      if (req) { try { await req.call(card); isPseudoFullscreen = false; syncFullscreenUI(); return; } catch (e) {} }
       isPseudoFullscreen = true; syncFullscreenUI();
     }
     document.addEventListener('fullscreenchange', syncFullscreenUI);
@@ -1236,9 +1230,7 @@
           const sec = getPollSection(p);
           return `<option value="${p.id}">${sec ? '[' + escapeHtml(sec) + '] ' : ''}Ý kiến #${i + 1}: ${escapeHtml(p.question.slice(0, 40))}...</option>`;
         }).join('');
-      renderVoteLog();
-      document.getElementById('vote-log-modal').classList.remove('hidden');
-      refreshIconsIfNeeded('modal-log');
+      renderVoteLog(); document.getElementById('vote-log-modal').classList.remove('hidden'); refreshIconsIfNeeded('modal-log');
     }
     const closeVoteLogModal = () => document.getElementById('vote-log-modal').classList.add('hidden');
 
@@ -1256,12 +1248,8 @@
         const targetIds = new Set(targets.map(t => t.id));
         allVotes = allVotes.filter(v => v && !targetIds.has(v.id));
         targets.forEach(t => { if (t && t.pollId) safeRemove(getVotedKey(t.pollId, Number(t.roundVersion || 1))); });
-        saveLocalState(); renderVoteLog(); renderUI();
-        showToast(`Đã xóa ${targets.length} phiếu!`, 'info');
-        if (isCloudConnected && rtdb) {
-          const updates = {}; targets.forEach(t => { if (t && t.id) updates[t.id] = null; });
-          getVotesRef().update(updates).catch(() => {});
-        }
+        saveLocalState(); renderVoteLog(); renderUI(); showToast(`Đã xóa ${targets.length} phiếu!`, 'info');
+        if (isCloudConnected && rtdb) { const updates = {}; targets.forEach(t => { if (t && t.id) updates[t.id] = null; }); getVotesRef().update(updates).catch(() => {}); }
       });
     }
 
@@ -1271,8 +1259,7 @@
         const target = allVotes.find(v => v && v.id === voteId);
         allVotes = allVotes.filter(v => v && v.id !== voteId);
         if (target && target.pollId) safeRemove(getVotedKey(target.pollId, Number(target.roundVersion || 1)));
-        saveLocalState(); renderVoteLog(); renderUI();
-        showToast('Đã xóa phiếu!', 'info');
+        saveLocalState(); renderVoteLog(); renderUI(); showToast('Đã xóa phiếu!', 'info');
         if (isCloudConnected && rtdb) getVotesRef().child(voteId).remove().catch(() => {});
       });
     }
@@ -1431,7 +1418,7 @@
         document.getElementById('poll-count-badge').textContent = polls.length;
         renderGroupedPollsList(activePoll);
         if (!document.getElementById('roster-modal').classList.contains('hidden')) renderRosterAdminList();
-        refreshIconsIfNeeded(`host|${status}|${activePoll ? activePoll.id : ''}|${pollSig}|${JSON.stringify(openSummaryCategories)}`);
+        refreshIconsIfNeeded(`host|${status}|${activePoll ? activePoll.id : ''}|${pollSig}|${JSON.stringify(openSummaryCategories)}|${JSON.stringify(sessionState.summaryHiddenKeys || {})}`);
         return;
       }
 
@@ -1465,12 +1452,9 @@
       else if (status === 'voting') {
         const votedKey = getVotedKey(activePoll.id, getPollRoundVersion(activePoll));
         if (safeGet(votedKey) === '1') {
-          votedFlag = '1';
-          vLabel.textContent = 'Đã gửi phiếu';
-          document.getElementById('voter-state-voted').classList.remove('hidden');
+          votedFlag = '1'; vLabel.textContent = 'Đã gửi phiếu'; document.getElementById('voter-state-voted').classList.remove('hidden');
         } else {
-          vLabel.textContent = 'Đang mở biểu quyết';
-          document.getElementById('voter-state-voting').classList.remove('hidden');
+          vLabel.textContent = 'Đang mở biểu quyết'; document.getElementById('voter-state-voting').classList.remove('hidden');
           const container = document.getElementById('voter-options-container');
           const renderSig = activePoll.id + '|r' + getPollRoundVersion(activePoll) + '|' + status + '|' + options.join('||');
           if (container.dataset.sig !== renderSig) {
@@ -1495,7 +1479,7 @@
         vLabel.textContent = 'Đã kết thúc toàn bộ'; document.getElementById('voter-state-summary').classList.remove('hidden');
         renderSummaryCategoriesInto(document.getElementById('voter-summary-categories'), true);
       }
-      refreshIconsIfNeeded(`voter|${status}|${votedFlag}|${activePoll ? activePoll.id : ''}|${JSON.stringify(openSummaryCategories)}`);
+      refreshIconsIfNeeded(`voter|${status}|${votedFlag}|${activePoll ? activePoll.id : ''}|${JSON.stringify(openSummaryCategories)}|${JSON.stringify(sessionState.summaryHiddenKeys || {})}`);
     }
 
     // ===== REALTIME DATABASE HELPERS =====
@@ -1513,8 +1497,7 @@
       const sec = (document.getElementById('edit-section-input').value || '').trim();
       if (!p || !t) return showToast('Vui lòng nhập nội dung ý kiến.', 'error');
       p.question = t; p.section = sec;
-      saveLocalState(); renderUI();
-      showToast('Đã cập nhật đề mục & nội dung!', 'success');
+      saveLocalState(); renderUI(); showToast('Đã cập nhật đề mục & nội dung!', 'success');
       if (isCloudConnected && rtdb) getPollsRef().child(p.id).update(p).catch(() => {});
     }
     function setPrimaryOption(i) { const p = getActivePoll(); if (!p) return; p.primaryOptionIndex = i; saveLocalState(); renderUI(); if (isCloudConnected && rtdb) getPollsRef().child(p.id).update({ primaryOptionIndex: i }).catch(() => {}); }
@@ -1548,11 +1531,9 @@
       sessionState.pollVersions[id] = 1; np.roundVersion = 1;
       let insertIdx = polls.length;
       for (let i = polls.length - 1; i >= 0; i--) { if (getPollSection(polls[i]) === cleanSec) { insertIdx = i + 1; break; } }
-      polls.splice(insertIdx, 0, np);
-      polls.forEach((p, idx) => { p.order = idx; });
+      polls.splice(insertIdx, 0, np); polls.forEach((p, idx) => { p.order = idx; });
       sessionState.activePollId = id; sessionState.status = 'idle'; bumpSessionSeq();
-      saveLocalState(); renderUI();
-      showToast(cleanSec ? `Đã thêm vào "${cleanSec}"!` : 'Đã thêm ý kiến mới!', 'success');
+      saveLocalState(); renderUI(); showToast(cleanSec ? `Đã thêm vào "${cleanSec}"!` : 'Đã thêm ý kiến mới!', 'success');
       if (isCloudConnected && rtdb) {
         const updates = {}; polls.forEach(p => { if (p.id === id) updates[p.id] = p; else updates[`${p.id}/order`] = p.order; });
         getPollsRef().update(updates).catch(() => {});
@@ -1604,7 +1585,7 @@
         bumpSessionSeq(); saveLocalState(); renderUI(); showToast('Đã xóa toàn bộ ý kiến!', 'info');
         if (isCloudConnected && rtdb) {
           getPollsRef().remove().catch(() => {}); getVotesRef().remove().catch(() => {});
-          getSessionRef().set({ activePollId: null, status: 'idle', pollVersions: {}, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
+          getSessionRef().set({ activePollId: null, status: 'idle', pollVersions: {}, summaryHiddenKeys: {}, seq: sessionState.seq, updatedAt: sessionState.updatedAt }).catch(() => {});
         }
       }, 'Xóa tất cả');
     }
@@ -1626,8 +1607,7 @@
         sessionState.pollVersions[p.id] = newVer;
         safeRemove(getVotedKey(p.id, oldVer)); safeRemove(getVotedKey(p.id, newVer));
       }
-      sessionState.status = 'idle'; bumpSessionSeq(); saveLocalState(); renderUI();
-      showToast('Đã đặt lại lượt biểu quyết của ý kiến này!', 'info');
+      sessionState.status = 'idle'; bumpSessionSeq(); saveLocalState(); renderUI(); showToast('Đã đặt lại lượt biểu quyết của ý kiến này!', 'info');
       if (isCloudConnected && rtdb) {
         const voteUpdates = {}; votesToDelete.forEach(v => { if (v && v.id) voteUpdates[v.id] = null; });
         if (Object.keys(voteUpdates).length) getVotesRef().update(voteUpdates).catch(() => {});
@@ -1639,17 +1619,14 @@
       const p = getActivePoll(), voterId = getVoterId(), voterName = getVoterName();
       if (!p || sessionState.status !== 'voting') return;
       if (!voterId || !voterName) { renderUI(); return showToast('Vui lòng chọn tên trước.', 'error'); }
-      const roundVer = getPollRoundVersion(p);
-      const key = getVotedKey(p.id, roundVer);
+      const roundVer = getPollRoundVersion(p), key = getVotedKey(p.id, roundVer);
       if (safeGet(key) === '1') return showToast('Bạn đã gửi biểu quyết cho ý kiến này.', 'info');
       const rec = {
         id: 'v-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         pollId: p.id, optionIndex, optionText: getPollOptions(p)[optionIndex] || '',
-        rosterId: voterId, voterName,
-        roundVersion: roundVer, resetVersion: Number(sessionState.resetVersion || 1), createdAt: Date.now()
+        rosterId: voterId, voterName, roundVersion: roundVer, resetVersion: Number(sessionState.resetVersion || 1), createdAt: Date.now()
       };
-      allVotes.push(rec); safeSet(key, '1'); saveLocalState(); renderUI();
-      showToast('Đã ghi nhận biểu quyết!', 'success');
+      allVotes.push(rec); safeSet(key, '1'); saveLocalState(); renderUI(); showToast('Đã ghi nhận biểu quyết!', 'success');
       if (isCloudConnected && rtdb) getVotesRef().child(rec.id).set(rec).catch(() => {});
     }
 
@@ -1683,7 +1660,8 @@
           if (!snap.exists()) return;
           const incoming = snap.val() || {};
           const mergedVersions = Object.assign({}, sessionState.pollVersions || {}, incoming.pollVersions || {});
-          sessionState = Object.assign({}, sessionState, incoming, { pollVersions: mergedVersions });
+          const mergedHidden = incoming.summaryHiddenKeys && typeof incoming.summaryHiddenKeys === 'object' ? incoming.summaryHiddenKeys : {};
+          sessionState = Object.assign({}, sessionState, incoming, { pollVersions: mergedVersions, summaryHiddenKeys: mergedHidden });
           saveLocalState(false); scheduleRenderUI();
         };
         sRef.on('value', sCb); listeners.push({ ref: sRef, event: 'value', cb: sCb });
